@@ -4,6 +4,15 @@ All notable changes to Marco's Bodyshop are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.4.0] - 2026-12-07
+
+### Added
+- Ready for game update 0.4.8 (also runs on 0.4.7).
+- Texts follow the game language: German, French, Spanish, Italian, Portuguese, Japanese and Chinese.
+
+### Changed
+- Needs Chassis 1.15.1 and Sideload 1.37.0 or newer.
+
 ## [1.3.0] - 2026-11-16
 
 ### Added
