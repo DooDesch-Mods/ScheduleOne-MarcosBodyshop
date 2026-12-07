@@ -7,7 +7,7 @@
 > - **Chassis:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/2918) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-Chassis/releases/latest)
 > - **Sideload:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/2360) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-Sideload/releases/latest)
 
-![Version](https://img.shields.io/badge/version-1.3.0-blue)
+![Version](https://img.shields.io/badge/version-1.4.0-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
 ![Status](https://img.shields.io/badge/status-beta-yellow)
@@ -84,8 +84,8 @@ The tuning is saved by Chassis and stays on the cars without this mod.
 
 - [MelonLoader](https://melonwiki.xyz/) 0.7.3 or newer
 - [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.1 or newer
-- [Chassis](https://thunderstore.io/c/schedule-i/p/DooDesch/Chassis/) 1.8.0 or newer
-- [Sideload](https://thunderstore.io/c/schedule-i/p/DooDesch/Sideload/) 1.35.0 or newer
+- [Chassis](https://thunderstore.io/c/schedule-i/p/DooDesch/Chassis/) 1.15.1 or newer
+- [Sideload](https://thunderstore.io/c/schedule-i/p/DooDesch/Sideload/) 1.37.0 or newer
 
 ## Community
 
