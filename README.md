@@ -10,7 +10,7 @@
 ![Status](https://img.shields.io/badge/status-beta-yellow)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/marco-s-bodyshop.svg)](https://polyfill.doomods.com/mod/marco-s-bodyshop)
 
-[![MLVScan MarcosBodyshop.dll](https://mlvscan.com/attestations/att_HkA2LrYhwNdDftiX9mRPY6V4/badge.svg)](https://mlvscan.com/attestations/att_HkA2LrYhwNdDftiX9mRPY6V4)
+[![MLVScan MarcosBodyshop.dll](https://mlvscan.com/attestations/att_5o5lML6FvE1nWiM6kPhchpkF/badge.svg)](https://mlvscan.com/attestations/att_5o5lML6FvE1nWiM6kPhchpkF)
 
 ![Marco's Bodyshop](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/header.jpg)
 
