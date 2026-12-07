@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using DooDesch.Compat;
 using DooDesch.Localization;
 using HarmonyLib;
 using Il2CppScheduleOne.DevUtilities;
@@ -66,7 +67,7 @@ namespace MarcosBodyshop.Builtin
             BodyshopApi.Purchased += (v, cat, entry) =>
             {
                 if (Session.Garage != BodyshopApi.MarcoGarage) return;
-                try { ((NPC)Marco())?.DialogueHandler?.ShowWorldspaceDialogue_5s(L10n.T("Thanks buddy")); }
+                try { Say(L10n.T("Thanks buddy")); }
                 catch (Exception e) { Core.Log.Warning("[Marco] his thank-you line failed: " + e.Message); }
             };
         }
@@ -162,12 +163,22 @@ namespace MarcosBodyshop.Builtin
             catch (Exception e) { Core.Log.Error("[Marco] replacing the repaint choice failed: " + e); }
         }
 
+        /// <summary>Floating text bubble at Marco for 5 s. 0.4.7 shows plain text through ShowWorldspaceDialogue(text,
+        /// duration); on 0.4.8 that method takes a dialogue-line key, and ShowRawWorldspaceText shows plain text.</summary>
+        private static void Say(string text)
+        {
+            DialogueHandler handler = ((NPC)Marco())?.DialogueHandler;
+            if (handler == null) { Core.Log.Warning("[Marco] no dialogue handler to say: " + text); return; }
+            if (GameCompat.Is048) GameCompat.Call(handler, new[] { "ShowRawWorldspaceText" }, text, 5f);
+            else handler.ShowWorldspaceDialogue(text, 5f);
+        }
+
         private static void OnChosen()
         {
             if (!BodyshopApi.Open(BodyshopApi.MarcoGarage, out string reason))
             {
                 Core.Log.Msg("[Marco] the bodyshop did not open: " + reason);
-                try { ((NPC)Marco())?.DialogueHandler?.ShowWorldspaceDialogue_5s(reason); }
+                try { Say(reason); }
                 catch (Exception e) { Core.Log.Warning("[Marco] his answer line failed: " + e.Message); }
             }
         }
