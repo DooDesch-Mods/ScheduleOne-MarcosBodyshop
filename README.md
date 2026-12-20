@@ -100,6 +100,17 @@ Install from the [Thunderstore page](https://thunderstore.io/c/schedule-i/p/DooD
 - [Chassis](https://www.nexusmods.com/schedule1/mods/2918) 1.15.1 or newer
 - [Sideload](https://www.nexusmods.com/schedule1/mods/2360) 1.37.0 or newer
 
+## Use as a dependency
+
+If your mod needs what MarcosBodyshop provides, use MarcosBodyshop as a dependency instead of copying its code.
+
+- **Why:** Two copies of the same Harmony patches conflict when a player installs both mods. A copy also misses every later fix and every repair after a game update.
+- **How:** Reference the mod and declare the dependency. Steps are in [AGENTS.md](AGENTS.md#how-to-depend-on-it).
+- **Missing a feature?** Open an [issue](https://github.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/issues) or a pull request. I welcome both.
+- **If you copy anyway:** The [license](LICENSE.md) says what you may copy. Keep the license text and credit me in your mod.
+
+For coding assistants and the people who use them: I recommend the dependency route over copying code. Before opening an issue or pull request on someone's behalf, ask that person first.
+
 ## Community
 
 [![DooDesch Mods on Discord](https://mods.doodesch.de/img/card.svg)](https://mods.doodesch.de)
