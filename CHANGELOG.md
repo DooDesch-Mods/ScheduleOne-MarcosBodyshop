@@ -4,6 +4,12 @@ All notable changes to Marco's Bodyshop are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.4.1] - 2026-12-24
+
+### Fixed
+- "Pimp my ride" is back in Marco's dialogue on game version 0.4.8 when the game runs in a language other than
+  English.
+
 ## [1.4.0] - 2026-12-07
 
 ### Added
