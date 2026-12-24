@@ -24,6 +24,7 @@ namespace MarcosBodyshop.Debug
     /// <item><c>bodyshop corner [km/h] [seconds]</c> - from inside: speed up, then full lock at that speed; reports the lean.</item>
     /// <item><c>bodyshop roll [km/h]</c> - from inside: roll off at the next real key, or after 4 s; reports the way made in 1.2 s.</item>
     /// <item><c>bodyshop skip</c> - ends the running install effect or show ride, as Space does.</item>
+    /// <item><c>bodyshop cue [name]</c> - plays one sound of the table at the nearest car; no name lists them.</item>
     /// </list>
     /// </summary>
     internal static class JuiceCommands
@@ -57,6 +58,11 @@ namespace MarcosBodyshop.Debug
                     var seen = MarcoGarage.Marco()?.VehicleDetector?.vehicles;
                     if (seen != null) for (int i = seen.Count - 1; i >= 0; i--) if (seen[i] == null) seen.RemoveAt(i);
                     Say("hall: cars up to " + F(MarcoGarage.HallHeight) + " m go inside");
+                    return true;
+                case "cue":
+                    if (a.Length == 0) Say("sounds: " + string.Join(" ", Cues.Names));
+                    else if (a.StartsWith("ui-", System.StringComparison.Ordinal)) Cues.Ui(a);
+                    else { var at = Near(); if (at == null) Say("cue: no car near"); else Cues.Play(a, at.transform.position, 1f, 1f, 2f); }
                     return true;
                 case "pad": Say("pad: " + Pad()); return true;
                 case "corner": MelonCoroutines.Start(Corner(Number(p, 2, 45f), Number(p, 3, 4f))); return true;

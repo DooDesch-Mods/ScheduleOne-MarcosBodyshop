@@ -28,6 +28,8 @@ namespace MarcosBodyshop.Fx
             internal BodyMotion.Pose Pose;
             internal IEnumerator Steps;
             internal float Start;
+            /// <summary>Ended before its time.</summary>
+            internal bool Cut;
             /// <summary>Undone in reverse when the effect ends, whether it ran through or was cut.</summary>
             internal readonly List<Action> Undo = new List<Action>();
             /// <summary>Middle and half size of the car's body in its own space.</summary>
@@ -80,9 +82,10 @@ namespace MarcosBodyshop.Fx
             if (category.IndexOf("paint", StringComparison.OrdinalIgnoreCase) >= 0) return Spray(j);
             switch (category)
             {
-                case "engine": case "turbo": case "transmission": return Engine(j, category, stock);
-                case "tyres": case "brakes": case "suspension": case RideHeight.Slot: return Wheels(j, category, stock);
-                case Hydraulics.Slot: return stock ? Wheels(j, category, true) : Hop(j);
+                case "engine": case "turbo": case "transmission": return Engine(j, category, stock, Stage(entry));
+                case "tyres": case "brakes": case "suspension": return Wheels(j, category, stock, "");
+                case RideHeight.Slot: return Wheels(j, category, stock, entry);
+                case Hydraulics.Slot: return stock ? Wheels(j, category, true, "") : Hop(j);
                 case "horn": return Honk(j, entry);
                 case "booster": return stock ? Bolt(j, true) : Nitro(j);
                 case "trunk": return stock ? Bolt(j, true) : Load(j);
@@ -91,7 +94,7 @@ namespace MarcosBodyshop.Fx
                 case "looks":
                     if (entry.StartsWith("xenon", StringComparison.Ordinal)) return Lamps(j, stock);
                     if (entry.StartsWith("neon", StringComparison.Ordinal)) return Neon(j, stock);
-                    if (entry.StartsWith("tint", StringComparison.Ordinal)) return Sheen(j, "spray", new Color(0.55f, 0.65f, 0.8f));
+                    if (entry.StartsWith("tint", StringComparison.Ordinal)) return Sheen(j, new Color(0.55f, 0.65f, 0.8f));
                     if (entry.StartsWith("rims", StringComparison.Ordinal)) return Rims(j);
                     if (entry.StartsWith("smoke", StringComparison.Ordinal)) return Smoke(j);
                     break;
@@ -129,6 +132,7 @@ namespace MarcosBodyshop.Fx
         private static void End(Job j, string how)
         {
             _jobs.Remove(j.Id);
+            j.Cut = how != "done";
             for (int i = j.Undo.Count - 1; i >= 0; i--)
             {
                 try { j.Undo[i](); }
@@ -151,10 +155,34 @@ namespace MarcosBodyshop.Fx
 
         private static void Knock(Job j, float strength) { if (j.Mine) CameraFeel.Knock(strength); }
 
-        private static void Sound(Job j, string file, Vector3 at, float volume = 0.8f, float pitch = 1f)
+        /// <summary>A sound of this effect; it fades out when the effect is cut short.</summary>
+        private static Voice Sound(Job j, string cue, Vector3 at, float volume = 1f, float pitch = 1f, float seconds = 0f, Func<Vector3> follow = null)
         {
-            var src = Sfx.Play(file, at, volume, pitch);
-            if (src != null) j.Undo.Add(() => Sfx.Cut(src));
+            var voice = Cues.Play(cue, at, volume, pitch, seconds, follow);
+            if (voice != null) j.Undo.Add(() => { if (j.Cut) Cues.Stop(voice); else if (float.IsPositiveInfinity(Longest(voice))) Cues.Stop(voice, 0.2f); });
+            return voice;
+        }
+
+        private static float Longest(Voice voice)
+        {
+            float end = 0f;
+            foreach (var p in voice.Parts) end = Mathf.Max(end, p.End);
+            return end;
+        }
+
+        /// <summary>The engine revs for this effect; the caller drives it with <see cref="Cues.Rev(Voice[], float, float)"/>.</summary>
+        private static Voice[] Revving(Job j, float top, int stage)
+        {
+            var voices = Cues.Rev(j.V, top, stage);
+            j.Undo.Add(() => { foreach (var x in voices) Cues.Stop(x, 0.15f); });
+            return voices;
+        }
+
+        /// <summary>The number at the end of an entry's id, 0 without one.</summary>
+        private static int Stage(string entry)
+        {
+            int n = entry.Length - 1;
+            return n >= 0 && char.IsDigit(entry[n]) ? entry[n] - '0' : 0;
         }
 
         /// <summary>The side of the car the local camera looks at: -1 left, 1 right.</summary>
@@ -196,11 +224,15 @@ namespace MarcosBodyshop.Fx
                 var g = guns[i];
                 if (g != null) j.Undo.Add(() => Puffs.Stop(g, 1.6f));
             }
-            Sound(j, "spray", v.transform.TransformPoint(j.C), 0.7f);
+            float head = reach;
+            var hiss = Sound(j, "spray", v.transform.TransformPoint(j.C), 1f, 1f, wave, () => v.transform.TransformPoint(j.C) + v.transform.forward * head);
             for (float t = 0f; t < wave; t += Time.deltaTime)
             {
                 float k = t / wave, front = Mathf.Lerp(reach, -reach - 0.35f, k * k * (3f - 2f * k) * 0.35f + k * 0.65f);
                 Vector3 mid = v.transform.TransformPoint(j.C);
+                head = front;
+                // The guns sweep up and down, and the hiss with them.
+                if (hiss != null) hiss.Volume = 0.78f + 0.22f * Mathf.Abs(Mathf.Sin(t * 8.5f));
                 skin.Wave(mid, v.transform.forward, changed ? front : reach * 9f);
                 skin.Gloss(Color.Lerp(c, Color.white, 0.5f), changed ? 0.55f : 0f, 99f, 0f);
                 for (int i = 0; i < 2; i++)
@@ -216,6 +248,7 @@ namespace MarcosBodyshop.Fx
                 yield return null;
             }
             j.Pose.Roll = 0f;
+            Sound(j, "spray-end", v.transform.TransformPoint(j.C) - v.transform.forward * reach);
             foreach (var g in guns) if (g != null) foreach (var ps in g.GetComponentsInChildren<ParticleSystem>(true)) ps.Stop();
             skin.Wave(v.transform.TransformPoint(j.C), v.transform.forward, -99f);
             foreach (var x in Band(j, skin, Color.Lerp(c, Color.white, 0.35f), flash)) yield return x;
@@ -226,10 +259,12 @@ namespace MarcosBodyshop.Fx
         {
             var v = j.V;
             float reach = j.H.z * v.transform.lossyScale.z + 1.1f;
-            Sound(j, "sparkle", v.transform.TransformPoint(j.C), 0.5f);
+            float at = reach;
+            Sound(j, "gloss", v.transform.TransformPoint(j.C), 1f, 0.6f / seconds, 0f, () => v.transform.TransformPoint(j.C) + v.transform.forward * at);
             for (float t = 0f; t < seconds; t += Time.deltaTime)
             {
                 float k = t / seconds;
+                at = Mathf.Lerp(reach, -reach, k);
                 skin.Wave(v.transform.TransformPoint(j.C), v.transform.forward, -99f);
                 skin.Gloss(tint, 0f, Mathf.Lerp(reach, -reach, k), 1.25f, Mathf.Sin(k * Mathf.PI) * 0.10f);
                 yield return null;
@@ -238,13 +273,13 @@ namespace MarcosBodyshop.Fx
         }
 
         /// <summary>Window tint: a hiss and the light that runs over the car.</summary>
-        private static IEnumerator Sheen(Job j, string sound, Color tint)
+        private static IEnumerator Sheen(Job j, Color tint)
         {
             var skin = Paintwork.Skin.On(j.V, false);
             j.Undo.Add(skin.Remove);
             var g = Puffs.Play("SprayMist", j.At(Seen(j) * 1.35f, 0.75f, 0.35f), j.Way(-Seen(j), -0.15f, -0.25f), 0f, new Color(0.35f, 0.38f, 0.42f, 0.7f));
             if (g != null) j.Undo.Add(() => Puffs.Stop(g, 1.4f));
-            Sound(j, sound, j.At(0f, 0.5f, 0f), 0.5f, 1.5f);
+            Sound(j, "spray", j.At(0f, 0.5f, 0f), 0.6f, 1.3f, 1.2f);
             for (float t = 0f; t < 1.2f; t += Time.deltaTime)
             {
                 if (g != null) g.transform.position = j.At(Seen(j) * 1.35f, 0.75f, Mathf.Lerp(0.55f, -0.6f, t / 1.2f));
@@ -256,7 +291,7 @@ namespace MarcosBodyshop.Fx
 
         // ---- under the bonnet -------------------------------------------------------------------------------------
 
-        private static IEnumerator Engine(Job j, string category, bool stock)
+        private static IEnumerator Engine(Job j, string category, bool stock, int stage)
         {
             float side = Seen(j);
             bool under = category == "transmission";
@@ -265,7 +300,10 @@ namespace MarcosBodyshop.Fx
             var pitch = new Spring(210f, 11f);
             var roll = new Spring(170f, 9f);
             var up = new Spring(260f, 13f);
-            Sounds.Wrench(j.At(0f, 0f, 1f));
+            Voice[] engine = null;
+            float top = category == "turbo" ? 2.3f : 1.75f + 0.15f * stage;
+            float[] pops = stage >= 3 ? new[] { 2.14f, 2.25f, 2.41f } : stage == 2 ? new[] { 2.16f, 2.32f } : new float[0];
+            int popped = 0;
             float[] hits = stock ? new[] { 0.12f, 0.55f } : new[] { 0.12f, 0.50f, 0.88f };
             int next = 0;
             bool revved = false, puffed = false;
@@ -275,7 +313,7 @@ namespace MarcosBodyshop.Fx
                 if (next < hits.Length && t >= hits[next])
                 {
                     Sparks(j, Spot(next), way, next == hits.Length - 1 ? 1.25f : 1f);
-                    Sound(j, "impact", Spot(next), 0.65f, 0.95f + next * 0.08f);
+                    Sound(j, "hit", Spot(next), 0.9f, 0.94f + next * 0.05f);
                     pitch.Hit(next % 2 == 0 ? -16f : -11f);
                     roll.Hit(next % 2 == 0 ? 11f : -13f);
                     up.Hit(0.35f);
@@ -285,20 +323,22 @@ namespace MarcosBodyshop.Fx
                 float shake = 0f;
                 if (!stock && Once(ref revved, t >= 1.2f))
                 {
-                    var src = Sfx.Rev(j.V, 1.5f, category == "turbo" ? 2.3f : 1.95f);
-                    if (src != null) j.Undo.Add(() => Sfx.Cut(src));
+                    engine = Revving(j, top, category == "engine" ? stage : 1);
+                    if (category == "turbo") Sound(j, "spool", j.At(0f, 0f, 1f));
                 }
                 if (revved)
                 {
-                    float r = Sfx.Revs((t - 1.2f) / 1.5f);
+                    float r = Cues.Revs((t - 1.2f) / 1.5f);
+                    Cues.Rev(engine, r, top);
                     shake = r;
+                    while (popped < pops.Length && t >= pops[popped]) { Sound(j, "pop", Flames.Exhausts(j.V)[0], 1f - popped * 0.2f); popped++; }
                     // An engine that revs twists the body against its mounts.
                     j.Pose.Roll = roll.Step(Time.deltaTime) + r * 1.1f + Mathf.Sin(t * 92f) * 0.22f * r;
                     if (j.Mine) CameraFeel.Tremble(r * 0.22f);
-                    if (Once(ref puffed, t >= 1.75f))
+                    if (Once(ref puffed, t >= 2.12f))
                     {
                         foreach (var e in Flames.Exhausts(j.V)) Puffs.Play("AirHiss", e, -j.V.transform.forward, 1.5f, new Color(0.45f, 0.45f, 0.48f, 1.4f), 2.2f);
-                        if (category == "turbo") Sound(j, "valve", j.At(0f, 0f, 1f), 0.7f, 1.25f);
+                        if (category == "turbo") Sound(j, "blowoff", j.At(0f, 0f, 1f));
                     }
                 }
                 else j.Pose.Roll = roll.Step(Time.deltaTime);
@@ -313,11 +353,15 @@ namespace MarcosBodyshop.Fx
         private const float JackHeight = 0.42f;
 
         /// <summary>Up on the jack, the wheels turn, the wrench bites, and down it comes.</summary>
-        private static IEnumerator Wheels(Job j, string category, bool stock)
+        private static IEnumerator Wheels(Job j, string category, bool stock, string height)
         {
             float side = Seen(j);
             var v = j.V;
-            Sound(j, "pump", j.At(0f, -1f, 0f), 0.45f, 1.15f);
+            Sound(j, "jack-up", j.At(0f, -1f, 0f));
+            var rolling = Sound(j, "tyre", j.At(side, -0.6f, 0.5f), 1f);
+            if (rolling != null) rolling.Volume = 0f;
+            bool giant = height.EndsWith("monster", StringComparison.Ordinal), big = giant || height.EndsWith("donk", StringComparison.Ordinal), slammed = height.EndsWith("slammed", StringComparison.Ordinal);
+            bool stretched = false;
             float spin = 0f, speed = 0f, top = category == "brakes" ? 900f : 620f;
             bool a = false, b = false, brake = false;
             float hang = stock ? 1.0f : 1.55f;
@@ -331,19 +375,22 @@ namespace MarcosBodyshop.Fx
                 speed = Mathf.MoveTowards(speed, t < 0.35f || stop || t > hang - 0.18f ? 0f : top, Time.deltaTime * (stop ? 6500f : 2600f));
                 spin += speed * Time.deltaTime;
                 j.Pose.Spin = spin;
-                if (Once(ref a, t >= 0.45f)) { Sounds.Wrench(Hub(j, side, true)); Bite(j, side, true); }
+                if (rolling != null) { float f = Mathf.Clamp01(speed / 620f); rolling.Volume = f * 0.9f; rolling.Pitch = 0.6f + 0.6f * f; }
+                if (Once(ref a, t >= 0.45f)) Bite(j, side, true);
+                if (big && Once(ref stretched, t >= 1.0f)) Sound(j, "stretch", j.At(0f, -0.5f, 0f), giant ? 1f : 0.7f, giant ? 0.75f : 1f);
                 if (!stock && Once(ref b, t >= 0.88f)) Bite(j, side, false);
-                if (stop && Once(ref brake, true)) { Sparks(j, Hub(j, side, true), j.Way(side * 0.4f, -0.2f, 1f), 0.8f); j.Pose.Pitch = -0.4f; }
+                if (stop && Once(ref brake, true)) { Sound(j, "brake", Hub(j, side, true)); Sparks(j, Hub(j, side, true), j.Way(side * 0.4f, -0.2f, 1f), 0.8f); j.Pose.Pitch = -0.4f; }
                 yield return null;
             }
-            foreach (var x in Drop(j, spin, 1f)) yield return x;
+            Cues.Stop(rolling, 0.1f);
+            foreach (var x in Drop(j, spin, 1f, giant ? 0.78f : big ? 0.88f : 1f, giant, slammed)) yield return x;
         }
 
         private static void Bite(Job j, float side, bool front)
         {
             Vector3 at = Hub(j, side, front);
             Sparks(j, at, j.Way(side, 0.25f, front ? 0.3f : -0.3f));
-            Sound(j, "impact", at, 0.6f, front ? 1.1f : 1.2f);
+            Sound(j, "hit", at, 0.85f, front ? 1f : 1.07f);
             Knock(j, 0.3f);
         }
 
@@ -368,8 +415,9 @@ namespace MarcosBodyshop.Fx
         }
 
         /// <summary>Falls from where the pose holds it, lands on its springs and rocks to rest.</summary>
-        private static IEnumerable Drop(Job j, float spin, float weight)
+        private static IEnumerable Drop(Job j, float spin, float weight, float pitchOf = 1f, bool heavy = false, bool scrape = false)
         {
+            if (j.Pose.Up > 0.12f) Sound(j, "jack-down", j.At(0f, -1f, 0f), 0.8f);
             float fall = 0f;
             while (j.Pose.Up > 0f)
             {
@@ -379,7 +427,13 @@ namespace MarcosBodyshop.Fx
                 yield return null;
             }
             j.Pose.Droop = 0f;
-            Land(j, weight);
+            Land(j, weight, pitchOf, heavy);
+            if (scrape)
+            {
+                Vector3 under = j.At(Seen(j) * 0.8f, -0.95f, 0.7f);
+                Sound(j, "scrape", under);
+                Sparks(j, under, j.Way(0f, 0.3f, 1f), 1.1f);
+            }
             var up = new Spring(150f, 9f);
             var pitch = new Spring(120f, 7f);
             up.Hit(-0.85f * weight);
@@ -398,9 +452,10 @@ namespace MarcosBodyshop.Fx
             }
         }
 
-        private static void Land(Job j, float weight)
+        private static void Land(Job j, float weight, float pitch, bool heavy)
         {
-            Sound(j, "thud", j.At(0f, -1f, 0f), 0.95f * Mathf.Clamp(weight, 0.4f, 1f), 1f + (1f - weight) * 0.2f);
+            Sound(j, "land", j.At(0f, -1f, 0f), Mathf.Clamp(weight, 0.4f, 1f), pitch + (1f - weight) * 0.2f);
+            if (heavy) Sound(j, "land-heavy", j.At(0f, -1f, 0f));
             foreach (var w in Ground(j.V)) Puffs.Play("LandingDust", w, Vector3.forward, 2.6f, null, 0.7f + 0.3f * weight);
             Knock(j, 0.9f * weight);
         }
@@ -422,18 +477,22 @@ namespace MarcosBodyshop.Fx
         private static IEnumerator Rims(Job j)
         {
             float side = Seen(j), spin = 0f;
-            Sound(j, "spray", j.At(side, -0.5f, 0.6f), 0.45f, 1.45f);
+            Sound(j, "jack-up", j.At(0f, -1f, 0f), 0.7f, 1.1f);
+            var rolling = Sound(j, "tyre", j.At(side, -0.6f, 0.5f));
             bool a = false, b = false;
             for (float t = 0f; t < 1.5f; t += Time.deltaTime)
             {
                 j.Pose.Up = JackHeight * 0.45f * (1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.35f), 3f));
                 j.Pose.Droop = 0.05f * Mathf.Clamp01(t / 0.35f);
-                spin += 760f * Mathf.Sin(Mathf.Clamp01(t / 1.5f) * Mathf.PI) * Time.deltaTime;
+                float fast = Mathf.Sin(Mathf.Clamp01(t / 1.5f) * Mathf.PI);
+                spin += 760f * fast * Time.deltaTime;
+                if (rolling != null) { rolling.Volume = fast; rolling.Pitch = 0.6f + 0.7f * fast; }
                 j.Pose.Spin = spin;
-                if (Once(ref a, t >= 0.55f)) { Puffs.Play("Glint", Hub(j, side, true), Vector3.forward, 0.6f, Color.white, 0.8f); Sound(j, "sparkle", j.At(side, 0f, 0f), 0.4f, 1.15f); }
+                if (Once(ref a, t >= 0.55f)) { Puffs.Play("Glint", Hub(j, side, true), Vector3.forward, 0.6f, Color.white, 0.8f); Sound(j, "gloss", j.At(side, 0f, 0f), 0.8f, 1.1f); }
                 if (Once(ref b, t >= 0.85f)) Puffs.Play("Glint", Hub(j, side, false), Vector3.forward, 0.6f, Color.white, 0.8f);
                 yield return null;
             }
+            Cues.Stop(rolling, 0.1f);
             foreach (var x in Drop(j, spin, 0.55f)) yield return x;
         }
 
@@ -446,14 +505,16 @@ namespace MarcosBodyshop.Fx
             var rear = Rear(j);
             var made = new List<GameObject>();
             foreach (var at in rear) { var g = Puffs.Play("SprayMist", at, j.Way(0f, 0.45f, -1f), 0f, c, 1.7f); if (g != null) { made.Add(g); j.Undo.Add(() => Puffs.Stop(g, 2.2f)); } }
-            var src = Sfx.Rev(j.V, 1.7f, 1.8f, 0.8f);
-            if (src != null) j.Undo.Add(() => Sfx.Cut(src));
+            var engine = Revving(j, 1.8f, 1);
+            var skid = Sound(j, "burnout", rear[0]);
             j.Pose.SpinOnly = i => j.V.transform.InverseTransformPoint(j.V.wheels[i].transform.position).z < j.C.z;
             j.Undo.Add(() => j.Pose.SpinOnly = null);
             float spin = 0f;
             for (float t = 0f; t < 1.9f; t += Time.deltaTime)
             {
-                float r = Sfx.Revs(t / 1.7f);
+                float r = Cues.Revs(t / 1.7f);
+                Cues.Rev(engine, r, 1.8f);
+                if (skid != null) { skid.Volume = r; skid.Pitch = 0.85f + 0.2f * r; }
                 spin += 2400f * r * Time.deltaTime;
                 j.Pose.Spin = spin;
                 j.Pose.Pitch = 0.9f * r;
@@ -490,7 +551,8 @@ namespace MarcosBodyshop.Fx
             string hex = ChassisApi.ShownTuning(j.V, "xenon");
             if (!string.IsNullOrEmpty(hex) && ColorUtility.TryParseHtmlString("#" + hex, out Color own)) c = own;
             j.Undo.Add(() => { if (l != null) l.headLightsApplied = !l.HeadlightsOn; });
-            Sounds.Wrench(j.At(0f, 0f, 1f));
+            Sound(j, "wrench", j.At(0f, 0f, 1f), 0.8f);
+            var hum = Sound(j, "ballast", j.At(0f, 0f, 1f), 1f, 1f, 1.95f);
             bool was = false, first = true;
             for (float t = -0.35f; t < 1.5f; t += Time.deltaTime)
             {
@@ -499,11 +561,13 @@ namespace MarcosBodyshop.Fx
                 {
                     first = false;
                     was = on;
+                    if (hum != null) hum.Volume = on ? 1f : 0f;
                     foreach (var s in l.headLightSources) if (s != null) s.Enabled = on;
                     foreach (var m in l.headLightMeshes) if (m != null) m.sharedMaterial = on ? l.headlightMat_On : l.headLightMat_Off;
                     if (on)
                     {
-                        Sound(j, "clunk", j.At(0f, 0f, 1f), 0.35f, 1.7f);
+                        Sound(j, "relay", j.At(0f, 0f, 1f), t > 0.5f ? 1f : 0.7f);
+                        if (t > 0.5f) Sound(j, "strike", j.At(0f, 0f, 1f));
                         foreach (var m in l.headLightMeshes) if (m != null) Puffs.Play("Glint", m.bounds.center + j.V.transform.forward * 0.12f, Vector3.forward, 0.6f, c, t > 0.5f ? 1.5f : 0.8f);
                     }
                 }
@@ -520,7 +584,9 @@ namespace MarcosBodyshop.Fx
                 return null;
             }
             j.Undo.Add(() => { var n = Tubes(); if (n != null) n.SetActive(true); });
-            Sounds.Wrench(j.At(Seen(j), -1f, 0f));
+            Sound(j, "wrench", j.At(Seen(j), -1f, 0f), 0.8f);
+            var hum = Sound(j, "ballast", j.At(0f, -1f, 0f), 1f, 0.8f, 1.85f);
+            if (hum != null) hum.Volume = 0f;
             bool was = true;
             for (float t = -0.45f; t < 1.4f; t += Time.deltaTime)
             {
@@ -528,9 +594,11 @@ namespace MarcosBodyshop.Fx
                 if (on != was)
                 {
                     was = on;
+                    if (hum != null) hum.Volume = on ? 1f : 0f;
                     var n = Tubes();
                     if (n != null) n.SetActive(on);
-                    if (on) Sound(j, "clunk", j.At(0f, -1f, 0f), 0.35f, 1.9f);
+                    if (on) Sound(j, "relay", j.At(0f, -1f, 0f), t > 0.5f ? 1f : 0.7f, 1.12f);
+                    if (on && t > 0.5f) Sound(j, "strike", j.At(0f, -1f, 0f), 0.8f, 0.8f);
                 }
                 yield return null;
             }
@@ -540,7 +608,7 @@ namespace MarcosBodyshop.Fx
 
         private static IEnumerator Honk(Job j, string entry)
         {
-            Sounds.Wrench(j.At(0f, 0f, 1f));
+            Sound(j, "hit", j.At(0f, 0f, 1f), 0.9f);
             Sparks(j, j.At(Seen(j) * 0.3f, -0.1f, 1f), j.Way(0f, 0.5f, 1f), 0.8f);
             var up = new Spring(240f, 10f);
             var pitch = new Spring(180f, 8f);
@@ -565,21 +633,24 @@ namespace MarcosBodyshop.Fx
         private static IEnumerator Nitro(Job j)
         {
             float side = Seen(j);
-            Sounds.Wrench(j.At(side, -0.3f, -1f));
+            Sound(j, "hit", j.At(side, -0.3f, -1f), 0.9f);
             Sparks(j, j.At(side * 0.5f, -0.55f, -0.98f), j.Way(side * 0.4f, 0.4f, -1f));
             Knock(j, 0.35f);
             var pitch = new Spring(150f, 9f);
             pitch.Hit(-12f);
             float[] spits = { 0.85f, 1.10f, 1.32f, 1.48f, 1.60f, 1.70f, 1.80f };
             int next = 0;
-            bool burst = false;
+            bool burst = false, over = false;
+            Voice roar = null;
             var ends = Flames.Exhausts(j.V);
             for (float t = 0f; t < 2.5f; t += Time.deltaTime)
             {
-                if (Once(ref burst, t >= 0.8f)) NitroSound.Once(ends[0]);
+                if (Once(ref burst, t >= 0.8f)) { Sound(j, "nitro-on", ends[0]); roar = Sound(j, "nitro-roar", ends[0]); }
+                if (Once(ref over, t >= 1.88f)) { Cues.Stop(roar, 0.2f); Sound(j, "nitro-off", ends[0]); }
                 if (next < spits.Length && t >= spits[next])
                 {
                     foreach (var e in ends) Puffs.Play("FlameSpit", e, -j.V.transform.forward, 1.6f, null, next < 2 ? 0.8f : 1.25f);
+                    Sound(j, "spit", ends[0], next < 2 ? 0.55f : 0.75f, 0.95f + next * 0.03f);
                     pitch.Hit(next < 2 ? 9f : 6f);
                     Knock(j, next < 2 ? 0.3f : 0.2f);
                     next++;
@@ -605,19 +676,20 @@ namespace MarcosBodyshop.Fx
             j.Undo.Add(() => { if (load != null) load.localPosition = rest; });
             float unit = Mathf.Max(0.01f, j.V.transform.lossyScale.y);
             float high = 1.5f, fall = 0f;
-            bool shown = false;
+            bool shown = false, let = false;
             for (float t = 0f; high > 0f && load != null; t += Time.deltaTime)
             {
                 // It hangs for a moment, sways, and lets go.
                 if (t > 0.45f) { fall += 11f * Time.deltaTime; high = Mathf.Max(0f, high - fall * Time.deltaTime); }
                 load.localPosition = rest + Vector3.up * (high / unit) + Vector3.right * (Mathf.Sin(t * 5f) * 0.05f * Mathf.Clamp01(high));
-                if (Once(ref shown, true)) Sound(j, "pump", load.position, 0.3f, 1.4f);
+                if (Once(ref shown, true)) Sound(j, "strap", load.position, 0.7f, 0.9f);
+                if (Once(ref let, t >= 0.43f)) Sound(j, "strap", load.position, 1f, 1.1f);
                 yield return null;
             }
             if (load != null) load.localPosition = rest;
             Vector3 roof = j.At(0f, 0.9f, 0f);
             Puffs.Play("LoadPuff", roof, Vector3.forward, 1.6f);
-            Sound(j, "thud", roof, 0.85f, 1.25f);
+            Sound(j, "load", roof);
             Knock(j, 0.7f);
             var up = new Spring(120f, 7f);
             var roll = new Spring(100f, 6f);
@@ -636,11 +708,13 @@ namespace MarcosBodyshop.Fx
         private static IEnumerator Steer(Job j)
         {
             float side = Seen(j);
-            Sounds.Wrench(Hub(j, side, true));
             bool a = false;
+            float[] turns = { 0.62f, 0.94f, 1.28f, 1.62f };
+            int turn = 0;
             for (float t = 0f; t < 2.1f; t += Time.deltaTime)
             {
                 if (Once(ref a, t >= 0.15f)) Bite(j, side, true);
+                if (turn < turns.Length && t >= turns[turn]) { Sound(j, "lock", Hub(j, side, true), turn == 1 || turn == 2 ? 1f : 0.6f, 0.95f + 0.05f * turn); turn++; }
                 // Lock to lock, quick as the new rack.
                 float k = Mathf.Clamp01((t - 0.6f) / 1.35f);
                 j.Pose.Steer = Mathf.Sin(k * Mathf.PI * 4f) * 30f * Mathf.Sin(k * Mathf.PI);
@@ -652,7 +726,6 @@ namespace MarcosBodyshop.Fx
         /// <summary>Panels come off with a hiss, and the lighter car springs up.</summary>
         private static IEnumerator Light(Job j)
         {
-            Sounds.Wrench(j.At(0f, 0f, 0f));
             float side = Seen(j);
             int next = 0;
             var up = new Spring(130f, 7f);
@@ -663,11 +736,12 @@ namespace MarcosBodyshop.Fx
                 {
                     Vector3 at = j.At(side, -0.1f, 0.55f - next * 0.55f);
                     Sparks(j, at, j.Way(side, 0.4f, 0f), 0.85f);
-                    Sound(j, "impact", at, 0.55f, 1.3f + next * 0.1f);
+                    Sound(j, "hit", at, 0.6f, 1.05f + next * 0.05f);
+                    Sound(j, "panel", at, 1f, 1f + next * 0.06f);
                     roll.Hit(-9f * side);
                     Knock(j, 0.25f);
                     next++;
-                    if (next == 3) { up.Hit(1.35f); Sound(j, "valve", at, 0.6f, 0.9f); }
+                    if (next == 3) { up.Hit(1.35f); Sound(j, "jack-down", at, 0.8f, 0.95f); }
                 }
                 float y = up.Step(Time.deltaTime);
                 j.Pose.Up = y;
@@ -680,24 +754,24 @@ namespace MarcosBodyshop.Fx
         /// <summary>The hydraulics try themselves out: front, rear, and a hop.</summary>
         private static IEnumerator Hop(Job j)
         {
-            Sounds.Wrench(j.At(0f, -0.8f, 0f));
             Bite(j, Seen(j), true);
             for (float t = 0f; t < 0.55f; t += Time.deltaTime) yield return null;
             for (int i = 0; i < 2; i++)
             {
-                Sound(j, "pump", j.At(0f, -1f, 0f), 0.7f, 1f + i * 0.08f);
+                Sound(j, "pump", j.At(0f, -1f, i == 0 ? 0.6f : -0.6f), 1f, 1f + i * 0.05f);
+                bool sank = false;
                 for (float t = 0f; t < 0.42f; t += Time.deltaTime)
                 {
                     float k = Mathf.Sin(Mathf.Clamp01(t / 0.42f) * Mathf.PI);
                     j.Pose.Pitch = (i == 0 ? 4.2f : -3.4f) * k;
+                    if (Once(ref sank, t >= 0.22f)) Sound(j, "valve", j.At(0f, -1f, i == 0 ? 0.6f : -0.6f), 0.7f, 1f + i * 0.06f);
                     j.Pose.Up = 0.10f * k;
                     j.Pose.Droop = 0.10f * k;
                     yield return null;
                 }
-                Sound(j, "valve", j.At(0f, -1f, 0f), 0.45f, 1f + i * 0.1f);
             }
             j.Pose.Pitch = 0f;
-            Sound(j, "pump", j.At(0f, -1f, 0f), 0.8f, 1.25f);
+            Sound(j, "hop", j.At(0f, -1f, 0f));
             float speed = 2.7f;
             do
             {
@@ -714,7 +788,6 @@ namespace MarcosBodyshop.Fx
         private static IEnumerator Bolt(Job j, bool quick)
         {
             float side = Seen(j);
-            Sounds.Wrench(j.At(side, 0f, 0f));
             var roll = new Spring(170f, 10f);
             float[] hits = quick ? new[] { 0.1f } : new[] { 0.1f, 0.48f };
             int next = 0;
@@ -725,7 +798,7 @@ namespace MarcosBodyshop.Fx
                 {
                     Vector3 at = j.At(side * 0.98f, -0.25f, next == 0 ? 0.25f : -0.3f);
                     Sparks(j, at, j.Way(side, 0.4f, 0.1f));
-                    Sound(j, "impact", at, 0.65f, 1f + next * 0.1f);
+                    Sound(j, "hit", at, 0.9f, 1f + next * 0.05f);
                     roll.Hit(-11f * side);
                     Knock(j, 0.35f);
                     next++;

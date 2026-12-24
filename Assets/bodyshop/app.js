@@ -176,6 +176,7 @@ function countCash() {
   shownCash += Math.abs(gap) < 8 ? (gap > 0 ? 1 : -1) : Math.round(gap * 0.18);
   e.textContent = money(shownCash);
   e.classList.add('count');
+  if (gap < 0) tick('count');
   countTimer = setTimeout(countCash, 24);
 }
 
@@ -299,7 +300,7 @@ function enter() {
   var lv = level(), r = picked();
   if (!r) return;
   if (r.kind === 'cat') {
-    if (r.locked) { flash(r.locked); return; }
+    if (r.locked) { tick('deny'); flash(r.locked); return; }
     var cat = json('shop.list', r.id);
     if (!cat) { flash(t('Not available.')); return; }
     stack.push(categoryLevel(cat));
@@ -311,10 +312,10 @@ function enter() {
 
   var e = r.entry;
   if (e.installed && !e.toggle) { flash(t('Already installed.')); return; }
-  if (e.blocked) { flash(e.blocked); return; }
-  if (e.price > cash) { flash(t('Not enough money.')); return; }
+  if (e.blocked) { tick('deny'); flash(e.blocked); return; }
+  if (e.price > cash) { tick('deny'); flash(t('Not enough money.')); return; }
   var why = call('shop.buy', lv.cat.id + '/' + e.id);
-  tick('open');
+  tick(why ? 'deny' : 'open');
   if (why) flash(why);
 }
 

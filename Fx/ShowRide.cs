@@ -18,11 +18,13 @@ namespace MarcosBodyshop.Fx
     {
         private const float Length = 7.2f, Out = 0.55f;
         private const int Samples = 48;
+        private const float SwellTo = 0.8f, RevTop = 1.9f;
 
         private static LandVehicle _v;
         private static bool _on, _dark, _marco;
         private static float _start, _end;
         private static bool _spotOn, _lampsOn, _revved;
+        private static int _stage;
         private static bool? _lampsWere;
         private static float _reflections;
         private static bool _reflectionsHeld;
@@ -33,7 +35,9 @@ namespace MarcosBodyshop.Fx
         private const string NoPrompts = "MarcosBodyshop show ride";
         private static Material _beam;
         private static Mesh _cone;
-        private static AudioSource _engine;
+        private static Voice[] _engine;
+        private static Voice _hum;
+        private static bool _backOn;
         private static readonly float[] _radius = new float[Samples];
         private static float _from, _to, _height;
 
@@ -48,15 +52,23 @@ namespace MarcosBodyshop.Fx
             _dark = indoors;
             _start = Time.unscaledTime;
             _end = _start + Length;
-            _spotOn = _lampsOn = _revved = false;
+            _spotOn = _lampsOn = _revved = _backOn = false;
+            _stage = Builtin.PerformanceShop.EngineStage(v);
             Plan(v);
             if (_dark) Darken(v);
             // Counts as an open window: the game offers no trunk or door to use meanwhile.
             PlayerSingleton<PlayerCamera>.Instance.AddActiveUIElement(NoPrompts);
-            Sounds.Swell(true);
-            Sfx.Play("clunk", v.transform.position, 0.8f, 0.85f);
+            // The radio goes down with the light and comes up with the spot.
+            Sounds.Swell(0.08f);
+            if (_dark) Cues.Play("lights-out", v.transform.position + Vector3.up * 2.5f);
             if (marco) MarcoLines.Say("show", 3.4f);
             Core.Log.Msg("[Show] " + v.VehicleName + ", " + (_dark ? "hall dark" : "yard, no darkening") + ", from " + _from.ToString("F0") + " to " + _to.ToString("F0") + " deg, " + Mathf.Min(_radius).ToString("F1") + " to " + Mathf.Max(_radius).ToString("F1") + " m away, " + _lamps.Count + " lamp(s) dimmed.");
+        }
+
+        private static void Quiet(float fade)
+        {
+            if (_engine != null) foreach (var x in _engine) Cues.Stop(x, fade);
+            _engine = null;
         }
 
         /// <summary>The next key ends it.</summary>
@@ -77,18 +89,24 @@ namespace MarcosBodyshop.Fx
                 if (!_spotOn && t >= 0.75f)
                 {
                     _spotOn = true;
-                    if (_dark) Sfx.Play("clunk", _v.transform.position + Vector3.up * 2f, 0.9f, 1.05f);
+                    Sounds.Swell(SwellTo);
+                    if (_dark) Cues.Play("spot", _v.transform.position + Vector3.up * 2.5f);
                 }
                 if (!_lampsOn && t >= 1.35f)
                 {
                     _lampsOn = true;
                     var l = _v.lights;
                     if (l != null && !l.HeadlightsOn) { _lampsWere = false; l.HeadlightsOn = true; }
-                    Sfx.Play("clunk", _v.transform.position, 0.45f, 1.7f);
+                    Vector3 nose = _v.transform.TransformPoint(new Vector3(0f, 0.6f, 1.6f));
+                    Cues.Play("relay", nose);
+                    _hum = Cues.Play("ballast", nose, 0.7f, 1f, 0.6f);
                 }
-                if (!_revved && t >= 1.9f) { _revved = true; _engine = Sfx.Rev(_v, 2.4f, 1.9f, 0.85f); }
+                if (!_revved && t >= 1.9f) { _revved = true; _engine = Cues.Rev(_v, RevTop, Mathf.Max(1, _stage)); }
                 var pose = BodyMotion.Hold(_v);
-                float r = _revved ? Sfx.Revs((t - 1.9f) / 2.4f) : 0f;
+                float r = _revved ? Cues.Revs((t - 1.9f) / 2.4f) : 0f;
+                if (_engine != null) Cues.Rev(_engine, r, RevTop);
+                if (_engine != null && t > 4.4f) Quiet(0.5f);
+                if (_dark && !_backOn && _end - Time.unscaledTime <= Out * 0.75f) { _backOn = true; Cues.Play("lights-on", _v.transform.position + Vector3.up * 2.5f); }
                 pose.Roll = r * 1.0f + Mathf.Sin(t * 88f) * 0.18f * r;
                 pose.Pitch = r * 0.3f;
             }
@@ -350,8 +368,9 @@ namespace MarcosBodyshop.Fx
                 }
             }
             _lampsWere = null;
-            Sfx.Cut(_engine);
-            _engine = null;
+            Quiet(0.15f);
+            Cues.Stop(_hum);
+            _hum = null;
             foreach (var x in _lamps) if (x.l != null) x.l.intensity = x.intensity;
             foreach (var x in _suns) if (x.l != null) x.l.intensity = x.intensity;
             _lamps.Clear();
@@ -365,7 +384,7 @@ namespace MarcosBodyshop.Fx
             _beam = null;
             var pc = PlayerSingleton<PlayerCamera>.InstanceExists ? PlayerSingleton<PlayerCamera>.Instance : null;
             if (pc != null) pc.RemoveActiveUIElement(NoPrompts);
-            Sounds.Swell(false);
+            Sounds.Swell(-1f);
             if (_marco) MarcoLines.Say("bye", 5f, true);
             _marco = false;
             Core.Log.Msg("[Show] over.");

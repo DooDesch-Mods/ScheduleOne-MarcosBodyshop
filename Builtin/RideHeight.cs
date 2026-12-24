@@ -36,6 +36,9 @@ namespace MarcosBodyshop.Builtin
 
         private static Material _rubber, _dark;
 
+        /// <summary>True for a car on monster truck wheels.</summary>
+        internal static bool Giant(LandVehicle v) => ChassisApi.InstalledPart(v, Slot) == "bodyshop_" + Slot + "_monster";
+
         internal static void Register()
         {
             // Low cars hold the road better and touch down sooner; high ones climb kerbs and lean.
