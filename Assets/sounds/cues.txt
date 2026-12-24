@@ -49,7 +49,8 @@ cue jack-down
   0.8 out 0.1 : soft@0.39-0.75 | hard@0.69-0.95
 cue tyre
   1.0 loop in 0.05 out 0.12 : tires_rolling_on_dirt_03_loop@0.0
-  0.35 loop in 0.05 out 0.12 : motor-loop-3-83478@0.0
+  1.0 loop in 0.05 out 0.12 pitch 0.7 : tires_rolling_on_dirt_03_loop@1.2
+  0.6 loop in 0.05 out 0.12 : motor-loop-3-83478@0.0
 cue burnout
   0.75 loop in 0.1 out 0.3 : BurnoutSFX@1.5
 cue brake
@@ -84,7 +85,7 @@ cue growl
 cue scream
   0.45 loop in 0.08 out 0.2 : high_on@0.0
 cue spool
-  0.5 in 0.1 out 0.1 pitch 1.35 : hard@0.0-0.65
+  1.0 in 0.1 out 0.1 pitch 1.35 : hard@0.0-0.65
 cue blowoff
   1.0 out 0.15 pitch 1.2 : hard@0.69-1.05 | soft@0.39-0.85
 
@@ -93,15 +94,15 @@ cue relay
   1.0 out 0.03 pitch 0.8 : Light switch on@0.045-0.15 | Light switch off@0.05-0.14
   0.7 out 0.05 : Electricity spark 1@0.03-0.25 | Electricity spark 2@0.04-0.25 | Electricity spark 3@0.0-0.2
 cue ballast
-  0.6 loop in 0.01 out 0.04 hp 250 : zapping@1.0
-  0.8 loop in 0.01 out 0.04 pitch 2.0 : Vending machine hum@2.0
+  1.0 loop in 0.01 out 0.04 hp 250 : zapping@1.0
+  1.0 loop in 0.01 out 0.04 pitch 2.0 : Vending machine hum@2.0
 cue strike
-  0.6 out 0.3 pitch 1.5 : Taser charge@0.0-1.0
+  1.0 out 0.3 pitch 1.5 : Taser charge@0.0-1.0
   0.35 out 0.1 pitch 1.2 : electrical_fuse_burst_02@0.0-0.3
 
 # nitro
 cue nitro-on gain 0.85 duck 0.35
-  1.0 out 0.35 pitch 1.15 : fuel@0.0-1.0
+  1.0 out 0.35 pitch 1.15 : fuel@0.08-1.0
   0.7 out 0.1 pitch 1.1 : hard@0.69-1.0
 cue nitro-roar
   0.9 loop in 0.12 out 0.18 pitch 1.35 : Gas torch burn looped@0.5
@@ -161,4 +162,4 @@ cue ui-back
 cue ui-deny
   0.6 out 0.1 : glossy_fail_02@0.0-0.6
 cue ui-count
-  0.5 pitch 1.4 : Tick 1@0.0-0.1 | Tick 2@0.0-0.1 | Tick 3@0.0-0.1
+  1.0 pitch 1.4 : Tick 1@0.0-0.1 | Tick 2@0.0-0.1 | Tick 3@0.0-0.1
