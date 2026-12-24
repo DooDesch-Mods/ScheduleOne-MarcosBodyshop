@@ -23,7 +23,8 @@ EFFECTS = (
     ("paint", "factory_red", 4, {"spray": (0, 0.1), "spray-end": (1.4, 2.4), "gloss": (1.5, 2.6)}),
     ("engine", "engine_3", 4, {"hit": (0, 1.2), "growl": (0.8, 1.6), "scream": (0.8, 1.6), "pop": (1.6, 2.6)}),
     ("turbo", "turbo", 4, {"spool": (0.8, 1.6), "blowoff": (1.6, 2.6)}),
-    ("tyres", "bodyshop_tyres_grip", 4, {"jack-up": (0, 0.1), "hit": (0.3, 1.5), "brake": (0.8, 1.6), "land": (1.4, 2.6)}),
+    ("tyres", "bodyshop_tyres_grip", 4, {"jack-up": (0, 0.1), "hit": (0.3, 1.5), "land": (1.4, 2.6)}),
+    ("brakes", "brakes_1", 4, {"jack-up": (0, 0.1), "hit": (0.3, 1.5), "brake": (0.8, 1.6), "land": (1.4, 2.6)}),
     ("stance", "bodyshop_stance_monster", 4, {"stretch": (0.8, 1.3), "land": (1.4, 2.6), "land-heavy": (1.4, 2.6)}),
     ("stance", "bodyshop_stance_slammed", 4, {"land": (1.4, 2.6), "scrape": (1.4, 2.6)}),
     ("booster", "bodyshop_nitro", 4, {"nitro-on": (0.5, 1.2), "nitro-roar": (0.5, 1.2), "spit": (0.5, 2.2), "nitro-off": (1.5, 2.6)}),
@@ -40,6 +41,7 @@ def heard(text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", default=os.environ.get("S1_SLOT", "mptest"))
+    ap.add_argument("--only", default="", help="only the effects of these categories, comma separated")
     a = ap.parse_args()
     j.SLOT, j.SHOTS = a.slot, ""
     j.LOG = j.log_of(a.slot)
@@ -68,6 +70,8 @@ def main():
     time.sleep(2)
 
     for category, entry, seconds, want in EFFECTS:
+        if a.only and category not in a.only.split(","):
+            continue
         start = len(j.log())
         j.run("bodyshop fx %s %s" % (category, entry))
         time.sleep(seconds)

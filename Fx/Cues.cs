@@ -27,19 +27,19 @@ namespace MarcosBodyshop.Fx
     /// </summary>
     internal static class Cues
     {
-        private const float Near = 4.5f, Far = 50f, PitchSpread = 0.035f, VolumeSpread = 0.08f, CutFade = 0.09f;
+        private const float Near = 8f, Far = 50f, PitchSpread = 0.035f, VolumeSpread = 0.08f, CutFade = 0.09f;
 
         private sealed class Take { internal string Clip; internal float From, To; }
 
         private sealed class Layer
         {
-            internal float Volume, At, Pitch = 1f, Length, In, Out = 0.01f, Low, High;
+            internal float Volume, At, Pitch = 1f, Length, In, Out = 0.01f, Low, High, Near = Cues.Near;
             internal bool Loop;
             internal readonly List<Take> Takes = new List<Take>();
             internal int Last = -1;
         }
 
-        private sealed class Cue { internal float Gain = 1f, Duck = 1f; internal readonly List<Layer> Layers = new List<Layer>(); }
+        private sealed class Cue { internal float Gain = 1f, Duck = 1f, Near = Cues.Near; internal readonly List<Layer> Layers = new List<Layer>(); }
 
         internal sealed class Part
         {
@@ -98,6 +98,7 @@ namespace MarcosBodyshop.Fx
                     {
                         if (head[i] == "gain") cue.Gain = Number(head[i + 1]);
                         else if (head[i] == "duck") cue.Duck = Number(head[i + 1]);
+                        else if (head[i] == "near") cue.Near = Number(head[i + 1]);
                         else throw new FormatException("'" + line + "'");
                     }
                     continue;
@@ -105,7 +106,7 @@ namespace MarcosBodyshop.Fx
                 int colon = line.IndexOf(" : ", StringComparison.Ordinal);
                 if (cue == null || colon < 0) throw new FormatException("'" + line + "'");
                 var words = line.Substring(0, colon).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                var l = new Layer { Volume = Number(words[0]) };
+                var l = new Layer { Volume = Number(words[0]), Near = cue.Near };
                 for (int i = 1; i < words.Length; i++)
                 {
                     if (words[i] == "loop") { l.Loop = true; continue; }
@@ -235,7 +236,7 @@ namespace MarcosBodyshop.Fx
                 src.loop = l.Loop;
                 src.spatialBlend = ui ? 0f : 1f;
                 src.rolloffMode = AudioRolloffMode.Logarithmic;
-                src.minDistance = Near;
+                src.minDistance = l.Near;
                 src.maxDistance = Far;
                 src.spread = 35f;
                 src.dopplerLevel = 0f;
@@ -253,7 +254,7 @@ namespace MarcosBodyshop.Fx
                 if (!roof || tap || l.Loop || l.Volume < 0.7f) return;
                 // The game has Unity's reverb stripped, so the hall answers with two duller, later copies.
                 foreach (var (delay, share, dull) in Walls)
-                    Start(voice, clip, at, new Layer { At = l.At + delay, In = l.In, Out = l.Out, Low = l.Low > 0f ? Mathf.Min(l.Low, dull) : dull, Volume = l.Volume }, from, volume * share, pitch, seconds, false, true, true);
+                    Start(voice, clip, at, new Layer { At = l.At + delay, In = l.In, Out = l.Out, Low = l.Low > 0f ? Mathf.Min(l.Low, dull) : dull, Volume = l.Volume, Near = l.Near }, from, volume * share, pitch, seconds, false, true, true);
             }
             catch (Exception e)
             {

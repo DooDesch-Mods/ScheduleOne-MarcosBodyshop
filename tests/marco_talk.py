@@ -68,7 +68,8 @@ def main():
     game.call("set_time", {"time": "1200"})
     game.call("teleport", {"x": 5, "y": 1.2, "z": -8.5, "yaw": 180})
     game.run("spawnvehicle " + a.car)
-    time.sleep(2.5)
+    # Marco greys the choice out until his detector has seen the car, and he looks only when the talk starts.
+    time.sleep(6)
     opened = None
     for x, z in ((8.3, -10.3), (7.6, -9.4), (9.4, -10.4), (7.4, -10.6), (6.8, -8.8)):
         game.call("teleport", {"x": x, "y": 1.2, "z": z, "yaw": 0})

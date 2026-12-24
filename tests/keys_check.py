@@ -27,6 +27,7 @@ import juice_check as j  # noqa: E402
 
 INPUT = os.path.join(HERE, "..", "tools", "realinput.py")
 PAD = ("0", "120.6", "-100", "0")
+SPEEDS = (30, 50, 70)
 QUIET = 20  # seconds without any input before keys are sent
 _mine = None
 
@@ -45,14 +46,18 @@ class InUse(Exception):
     pass
 
 
-def press(*steps):
-    """Sends the steps once nobody is using the PC. The keys sent here do not count as use."""
-    global _mine
+def quiet():
+    """Waits until nobody is using the PC. The keys sent here do not count as use."""
     until = time.time() + 240
     while last_input() != _mine and ctypes.windll.kernel32.GetTickCount() - last_input() < QUIET * 1000:
         if time.time() > until:
             raise InUse()
         time.sleep(1)
+
+
+def press(*steps):
+    global _mine
+    quiet()
     p = subprocess.run([sys.executable, "-I", INPUT, str(PID), *map(str, steps)], capture_output=True, text=True)
     _mine = last_input()
     ok = p.returncode == 0 and "FAILED" not in p.stdout
@@ -75,17 +80,18 @@ def pad(car, *parts):
 
 def corner():
     for car, part in (("cheetah", ""), ("cheetah", "donk"), ("cheetah", "monster"), ("veeper", ""), ("veeper", "donk"), ("veeper", "monster")):
-        if not pad(car, *(["bodyshop_stance_" + part] if part else [])):
-            continue
-        for speed in (30, 50, 70):
+        for speed in SPEEDS:
+            # Every run starts at the same end of the pad, else the next one runs out of road before it is up to speed.
+            if not pad(car, *(["bodyshop_stance_" + part] if part else [])):
+                break
             start = len(j.log())
             j.run("bodyshop corner %d 4" % speed)
             m = j.wait(r"corner: entry ([\d.]+) slowest (-?[\d.]+) lean ([\d.]+) after ([\d.]+)", start, 30)
             name = "%s %s at %d km/h" % (car, part or "stock", speed)
+            if not j.check(bool(m) and float(m.group(1)) >= speed * 0.85, name + " gets up to speed", m.group(0) if m else "no answer"):
+                break
             if not j.check(bool(m) and float(m.group(4)) < 20 and float(m.group(3)) < 45, name + " stays on its wheels", m.group(0) if m else "no answer"):
                 break
-            j.run("chassis drive -1 0 0.1")
-            time.sleep(3)
 
 
 def nitro():
@@ -109,6 +115,7 @@ def nitro():
 
 
 def watched(name, good, *steps):
+    quiet()
     start = len(j.log())
     j.run("bodyshop hydro watch 6")
     if not press(*steps):
@@ -119,6 +126,7 @@ def watched(name, good, *steps):
 
 
 def rolled(name, *steps):
+    quiet()
     start = len(j.log())
     j.run("bodyshop roll 9")
     if steps:

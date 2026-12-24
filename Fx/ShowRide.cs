@@ -61,7 +61,7 @@ namespace MarcosBodyshop.Fx
             // The radio goes down with the light and comes up with the spot.
             Sounds.Swell(0.08f);
             if (_dark) Cues.Play("lights-out", v.transform.position + Vector3.up * 2.5f);
-            if (marco) MarcoLines.Say("show", 3.4f);
+            if (marco) MarcoLines.Say(_dark ? "show" : "show-yard", 3.4f);
             Core.Log.Msg("[Show] " + v.VehicleName + ", " + (_dark ? "hall dark" : "yard, no darkening") + ", from " + _from.ToString("F0") + " to " + _to.ToString("F0") + " deg, " + Mathf.Min(_radius).ToString("F1") + " to " + Mathf.Max(_radius).ToString("F1") + " m away, " + _lamps.Count + " lamp(s) dimmed.");
         }
 
