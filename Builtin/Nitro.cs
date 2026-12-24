@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Reflection;
 using Chassis.Api;
 using DooDesch.Localization;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Il2CppScheduleOne;
 using Il2CppScheduleOne.PlayerScripts;
 using Il2CppScheduleOne.Vehicles;
@@ -144,6 +146,32 @@ namespace MarcosBodyshop.Builtin
         private static string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
         private static string Pct(float t) => Mathf.RoundToInt(t * 100f) + "%";
 
+        private static PropertyInfo _driven;
+
+        /// <summary>
+        /// The colliders of the driven wheels. Game version 0.4.8 renamed the field and holds the wheels in it instead of
+        /// their colliders, so it is read by name: one DLL runs on both.
+        /// </summary>
+        private static List<WheelCollider> DriveWheels(LandVehicle v)
+        {
+            _driven ??= AccessTools.Property(typeof(LandVehicle), "_driveWheels") ?? AccessTools.Property(typeof(LandVehicle), "driveWheels")
+                ?? throw new MissingMemberException("LandVehicle has no driven wheels in this game version");
+            _colliders.Clear();
+            switch (_driven.GetValue(v))
+            {
+                case Il2CppReferenceArray<WheelCollider> colliders:
+                    foreach (var c in colliders) _colliders.Add(c);
+                    break;
+                case Il2CppReferenceArray<Wheel> wheels:
+                    foreach (var w in wheels) if (w != null) _colliders.Add(w.wheelCollider);
+                    break;
+                default: throw new MissingMemberException("LandVehicle." + _driven.Name + " is a " + _driven.PropertyType);
+            }
+            return _colliders;
+        }
+
+        private static readonly List<WheelCollider> _colliders = new List<WheelCollider>();
+
         /// <summary>
         /// Recomputes the drive torque vanilla just set, with the curve stretched by the factor: pull = throttle x factor
         /// x curve(speed / factor), and pushes the body forward while a driven wheel touches the ground and the stretched
@@ -168,7 +196,7 @@ namespace MarcosBodyshop.Builtin
                     float at = Mathf.Abs(speed) / _factor;
                     float torque = thr * _factor * __instance.motorTorque.Evaluate(at) * __instance.diffGearing / 2f;
                     bool grounded = false;
-                    foreach (var wc in __instance.driveWheels)
+                    foreach (var wc in DriveWheels(__instance))
                     {
                         if (wc == null) continue;
                         wc.motorTorque = torque;
