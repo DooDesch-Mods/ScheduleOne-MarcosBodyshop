@@ -12,6 +12,8 @@
     "i-brakes": "disc-3",
     "i-gears": "cog",
     "i-susp": "arrow-down-to-line",
+    "i-stance": "move-vertical",
+    "i-hydraulics": "chevrons-up",
     "i-turbo": "fan",
     "i-tyres": "circle-dot",
     "i-steer": "ship-wheel",

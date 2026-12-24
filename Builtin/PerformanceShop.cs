@@ -20,6 +20,8 @@ namespace MarcosBodyshop.Builtin
             ("brakes", "Brakes", "brakes", 400, "Brake upgrade."),
             ("transmission", "Transmission", "gears", 500, "Transmission upgrade."),
             ("suspension", "Suspension", "susp", 600, "Suspension upgrade."),
+            (RideHeight.Slot, "Ride Height", "stance", 620, null),
+            (Hydraulics.Slot, "Hydraulics", "hydraulics", 640, null),
             ("turbo", "Turbo", "turbo", 700, "Turbo upgrade."),
             ("tyres", "Tyres", "tyres", 800, "Tyre upgrade."),
             ("steering", "Steering", "steer", 850, "Steering upgrade."),
@@ -37,6 +39,8 @@ namespace MarcosBodyshop.Builtin
             // The opposite of Chassis' drift tyres, in the same slot: a car has one or the other.
             Stage("bodyshop_tyres_grip", "tyres", "Grip Tyres", 950, new TuningStats { Grip = 1.3f });
             Nitro.Register();
+            RideHeight.Register();
+            Hydraulics.Register();
 
             foreach (var s in Slots)
             {
@@ -44,8 +48,8 @@ namespace MarcosBodyshop.Builtin
                 BodyshopApi.RegisterCategory(new BodyshopCategory
                 {
                     Id = slot, Label = L10n.T(s.label), Icon = s.icon, Order = s.order,
-                    Camera = slot == "engine" || slot == "turbo" ? Shots.Front : slot == "transmission" || slot == "booster" ? Shots.Rear : slot == "weight" ? Shots.Side : Shots.Wheel,
-                    AppliesTo = v => ChassisApi.TuningParts(v, slot).Count > 0,
+                    Camera = slot == "engine" || slot == "turbo" ? Shots.Front : slot == "transmission" || slot == "booster" ? Shots.Rear : slot == "weight" ? Shots.Side : slot == RideHeight.Slot || slot == Hydraulics.Slot ? Shots.Stance : Shots.Wheel,
+                    AppliesTo = v => (slot != RideHeight.Slot && slot != Hydraulics.Slot || RideHeight.Suits(v)) && ChassisApi.TuningParts(v, slot).Count > 0,
                     Note = v => ChassisApi.TuningPartById(ChassisApi.InstalledPart(v, slot) ?? "")?.Label ?? L10n.T(Empty(slot) ? "None" : "Stock"),
                     Entries = v => Entries(v, slot, blurb),
                 });
@@ -75,7 +79,7 @@ namespace MarcosBodyshop.Builtin
                 {
                     Id = id,
                     Label = p.Label ?? id,
-                    Text = blurb ?? L10n.T("Hold {0} for nitro. The tank refills by itself.", KeyName(Prefs.NitroKey)),
+                    Text = blurb ?? TextOf(slot, id),
                     Price = Prefs.Price(id, p.Price),
                     Stats = p.Stats ?? new TuningStats(),
                     Installed = x => string.Equals(ChassisApi.InstalledPart(x, slot), id, StringComparison.OrdinalIgnoreCase),
@@ -87,7 +91,14 @@ namespace MarcosBodyshop.Builtin
         }
 
         /// <summary>Slots a car has nothing in by default.</summary>
-        private static bool Empty(string slot) => slot == "turbo" || slot == "booster";
+        private static bool Empty(string slot) => slot == "turbo" || slot == "booster" || slot == Hydraulics.Slot;
+
+        private static string TextOf(string slot, string id)
+        {
+            if (slot == RideHeight.Slot) return RideHeight.TextOf(id);
+            if (slot == Hydraulics.Slot) return L10n.T("Tap {0} to hop. Hold it and steer to make the car dance.", KeyName(Prefs.HydraulicsKey));
+            return L10n.T("Hold {0} for nitro. The tank refills by itself.", KeyName(Prefs.NitroKey));
+        }
 
         private static void Stage(string id, string slot, string label, int price, TuningStats stats)
             => ChassisApi.RegisterTuningPart(new TuningPart { Id = id, Slot = slot, Label = L10n.T(label), Price = price, Stats = stats });

@@ -30,6 +30,13 @@ namespace MarcosBodyshop.Builtin
             return CameraShot.Around(v, wheel + new Vector3(-h.x * 2.2f, h.y * 0.3f, h.z * 0.35f), wheel, 50f);
         }
 
+        /// <summary>The front left corner from knee height, wide enough for giant wheels.</summary>
+        internal static CameraShot? Stance(LandVehicle v)
+        {
+            Box(v, out var c, out var h);
+            return CameraShot.Around(v, c + new Vector3(-h.x * 3.1f, -h.y * 0.1f, h.z * 1.75f), c + new Vector3(0f, -h.y * 0.35f, h.z * 0.15f), 58f);
+        }
+
         /// <summary>From the rear left, a little low.</summary>
         internal static CameraShot? Rear(LandVehicle v)
         {

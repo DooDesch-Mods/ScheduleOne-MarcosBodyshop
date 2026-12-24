@@ -30,8 +30,15 @@ over the car, the camera moves to the part you look at, and the car shows each c
   acceleration, braking and handling.
 - **Nitro** - hold Left Ctrl for a boost with a nitrous rush and blue flames at the exhaust. The stamina bar shows
   the tank, which refills by itself in 90 seconds.
+- **Ride Height** - Low, Slammed, Off-Road, Donk on giant rims or a Monster Truck. Low cars corner better, high ones
+  roll over kerbs and tip over sooner.
+- **Hydraulics** - three stages, each hops higher. Tap X to hop. Hold X and use W/A/S/D to lift the front, a side or
+  the rear, Space to jump. Works while the car stands or rolls slowly.
 - **Turbo**, and **Drift Tyres** or **Grip Tyres**.
 - **Trunk** - three tiers with 5, 10 or 15 more trunk slots (up to 20), with spare tyres, a stack of boxes or a moving load strapped to the roof. A free switch per car hides the load and keeps the slots.
+
+Every part goes in live on the car: spray mist and a wave of colour, sparks and an impact wrench, wheels up and down,
+a flash of the new lights. Space skips it. When you leave after buying something, Marco shows off the car.
 
 Parts are paid from your bank balance, like Marco's respray. Stock is always free. A part you replace is not
 refunded.
@@ -43,7 +50,7 @@ Browse with W/S or the arrow keys, buy with Space or Enter, or use the mouse. Es
 ## Settings
 
 Every price is in `UserData/MelonPreferences.cfg` under `[MarcosBodyshop]`, one `Price_<id>` line per item.
-Nitro has `NitroKey`, `NitroBoost`, `NitroSeconds` and `NitroRechargeSeconds` there.
+Hydraulics have `HydraulicsKey`. Nitro has `NitroKey`, `NitroBoost`, `NitroSeconds` and `NitroRechargeSeconds` there.
 
 ## Multiplayer
 

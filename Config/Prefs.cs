@@ -39,6 +39,11 @@ namespace MarcosBodyshop.Config
             ("bodyshop_steering_1", 950, "Quick Steering Rack.", 750), ("bodyshop_steering_2", 2200, "Race Steering Rack.", 1750),
             ("bodyshop_weight_1", 1250, "Lightweight Panels.", 1000), ("bodyshop_weight_2", 3125, "Carbon Body.", 2500),
             ("bodyshop_nitro", 6250, "Nitrous Kit.", 5000),
+            ("bodyshop_stance_low", 450, "Ride height Low.", 450), ("bodyshop_stance_slammed", 900, "Ride height Slammed.", 900),
+            ("bodyshop_stance_offroad", 1800, "Ride height Off-Road, with its wheels.", 1800), ("bodyshop_stance_donk", 3800, "Ride height Donk, with its wheels.", 3800),
+            ("bodyshop_stance_monster", 7500, "Ride height Monster Truck, with its wheels.", 7500),
+            ("bodyshop_hydraulics_1", 2500, "Street Hydraulics.", 2500), ("bodyshop_hydraulics_2", 4500, "Show Hydraulics.", 4500),
+            ("bodyshop_hydraulics_3", 8000, "Competition Hydraulics.", 8000),
             ("bodyshop_trunk_1", 1250, "Spare Tyres: 5 more trunk slots.", 1250),
             ("bodyshop_trunk_2", 2500, "Box Stack: 10 more trunk slots.", 2500),
             ("bodyshop_trunk_3", 4375, "Moving Day: 15 more trunk slots.", 4375),
@@ -48,11 +53,13 @@ namespace MarcosBodyshop.Config
         private const float OldNitroRecharge = 30f;
         internal const float DefaultNitroRecharge = 90f;
 
-        private static MelonPreferences_Entry<KeyCode> _nitroKey;
+        private static MelonPreferences_Entry<KeyCode> _nitroKey, _hydraulicsKey;
         private static MelonPreferences_Entry<float> _nitroBoost, _nitroSeconds, _nitroRecharge;
 
         /// <summary>The key the driver holds for nitro, on this machine.</summary>
         internal static KeyCode NitroKey => _nitroKey?.Value ?? KeyCode.LeftControl;
+        /// <summary>The key the driver taps and holds for the hydraulics, on this machine.</summary>
+        internal static KeyCode HydraulicsKey => _hydraulicsKey?.Value ?? KeyCode.X;
         /// <summary>Pull and top speed while nitro burns, as a factor of the car's own (1.1 to 3).</summary>
         internal static float NitroBoost => Mathf.Clamp(_nitroBoost?.Value ?? 1.5f, 1.1f, 3f);
         /// <summary>Seconds a full tank lasts.</summary>
@@ -72,6 +79,7 @@ namespace MarcosBodyshop.Config
             }
             if (moved > 0) Core.Log.Msg("[Config] " + moved + " price(s) still at the 1.0.x default moved to the new default (performance parts +25 %).");
             _nitroKey = _cat.CreateEntry("NitroKey", KeyCode.LeftControl, "Nitro key", "Hold it while you drive a car with the Nitrous Kit.");
+            _hydraulicsKey = _cat.CreateEntry("HydraulicsKey", KeyCode.X, "Hydraulics key", "Tap it to hop, hold it with the drive keys to dance, in a car with hydraulics.");
             _nitroBoost = _cat.CreateEntry("NitroBoost", 1.5f, "Nitro boost", "Pull and top speed while nitro burns, as a factor of the car's own (1.1 to 3).");
             _nitroSeconds = _cat.CreateEntry("NitroSeconds", 8f, "Nitro duration", "Seconds a full nitro tank lasts.");
             _nitroRecharge = _cat.CreateEntry("NitroRechargeSeconds", DefaultNitroRecharge, "Nitro recharge", "Seconds an empty nitro tank needs to fill up again.");

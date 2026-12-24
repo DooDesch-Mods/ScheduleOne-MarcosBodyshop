@@ -85,10 +85,10 @@ namespace MarcosBodyshop.Api
     /// </summary>
     public sealed class BodyshopCategory
     {
-        /// <summary>Unique id, lower case with a mod prefix for categories of your own. Built in: paint, paint2, looks, horn, engine, brakes, transmission, suspension, turbo, tyres, steering, weight, booster.</summary>
+        /// <summary>Unique id, lower case with a mod prefix for categories of your own. Built in: paint, paint2, looks, horn, engine, brakes, transmission, suspension, stance, hydraulics, turbo, tyres, steering, weight, booster.</summary>
         public string Id;
         public string Label;
-        /// <summary>A built-in icon: paint, looks, horn, engine, brakes, gears, susp, turbo, tyres, steer, weight, nitro, interior, workshop, wrench.</summary>
+        /// <summary>A built-in icon: paint, looks, horn, engine, brakes, gears, susp, stance, hydraulics, turbo, tyres, steer, weight, nitro, interior, workshop, wrench.</summary>
         public string Icon = "wrench";
         /// <summary>Position in the menu; built-in categories use 100 to 950.</summary>
         public int Order = 1000;

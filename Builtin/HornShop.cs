@@ -91,6 +91,13 @@ namespace MarcosBodyshop.Builtin
             }
         }
 
+        /// <summary>The horn a purchase put in, or the stock one.</summary>
+        internal static void Honk(LandVehicle v, string entry)
+        {
+            if (entry == "stock") PlayStock(v);
+            else Play(v, entry);
+        }
+
         /// <summary>The horn once at the front of the car, on this machine only; a horn still sounding stops.</summary>
         private static void Play(LandVehicle v, string name)
         {

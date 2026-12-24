@@ -16,7 +16,7 @@ namespace MarcosBodyshop.Shop
         /// </summary>
         private static readonly string[] PageText =
         {
-            "Browse", "Buy", "Back",
+            "Browse", "Buy", "Back", "Skip",
             "Nothing here", "more above", "more below",
             "Fitted", "Removed", "Free", "Installed",
             "Unlocked. Removing and refitting is free.",
