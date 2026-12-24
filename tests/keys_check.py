@@ -1,13 +1,14 @@
 """
 The hydraulics key and the skip keys with real key presses, and a corner with the high ride heights. PASS or FAIL per check.
 
-    python keys_check.py --slot mptest [--only corner,keys,skip]
+    python keys_check.py --slot mptest [--only corner,nitro,keys,skip]
 
 Needs Debug builds of this mod and Chassis and a loaded save. The keys and skip parts bring the game window to the front
 for a few seconds at a time and send keys only, never the mouse. They wait until nobody has used the PC for a while.
 On the 0.4.8 test copy: beta048/s1beta.py --test <this file> --slot mptest7.
 
 corner  Donk and Monster Truck take full lock at town speed without tipping over
+nitro   from a stand, the car gets further with nitro than without
 keys    X hops, X with W/A/S/D raises the sides and Space hops while the car stays put and does not brake; then W drives
 skip    Enter buys in the menu, Space and Enter end the install effect without buying again
 """
@@ -85,6 +86,26 @@ def corner():
                 break
             j.run("chassis drive -1 0 0.1")
             time.sleep(3)
+
+
+def nitro():
+    """The same full throttle from a stand, without and with nitro: with it the car has to get further."""
+    way = {}
+    for burn in (False, True):
+        if not pad("cheetah", "bodyshop_nitro"):
+            return
+        start = len(j.log())
+        j.run("bodyshop hydro watch 5")
+        j.run("chassis drive 1 0 4.5")
+        if burn:
+            j.run("bodyshop nitro 4")
+        m = j.wait(r"hydro watch: up ([\d.]+) down (-?[\d.]+) pitch ([\d.]+) roll ([\d.]+) moved ([\d.]+) top ([\d.]+)", start, 12)
+        way[burn] = float(m.group(5)) if m else 0
+        if burn:
+            time.sleep(1)
+            m = re.search(r"boosted (\d+) physics steps", j.log()[start:])
+            j.check(bool(m) and int(m.group(1)) > 50, "the nitro drives the wheels", m.group(0) if m else "no line in the log")
+    j.check(way[False] > 5 and way[True] > way[False] * 1.15, "nitro pushes the car", "%.1f m without, %.1f m with" % (way[False], way[True]))
 
 
 def watched(name, good, *steps):
@@ -165,7 +186,7 @@ def main():
     global PID
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", default=os.environ.get("S1_SLOT", "mptest"))
-    ap.add_argument("--only", default=os.environ.get("KEYS_ONLY", "corner,keys,skip"))
+    ap.add_argument("--only", default=os.environ.get("KEYS_ONLY", "corner,nitro,keys,skip"))
     a = ap.parse_args()
     j.SLOT, j.SHOTS = a.slot, ""
     j.LOG = j.log_of(a.slot)
@@ -179,7 +200,7 @@ def main():
     start = len(j.log())
     for part in a.only.split(","):
         try:
-            {"corner": corner, "keys": keys, "skip": skip}[part.strip()]()
+            {"corner": corner, "nitro": nitro, "keys": keys, "skip": skip}[part.strip()]()
         except InUse:
             print("SKIP the rest of %s: somebody uses the PC" % part, flush=True)
     j.no_errors(start)
