@@ -206,7 +206,7 @@ namespace MarcosBodyshop.Localization
                 ["As low as it goes. Best in corners, worst on kerbs."] = "Tiefer geht nicht. Top in Kurven, übel am Bordstein.",
                 ["Chunky tyres and room for kerbs."] = "Grobe Reifen und Platz für Bordsteine.",
                 ["Giant rims. Leans in corners."] = "Riesenfelgen. Neigt sich in Kurven.",
-                ["Oversized tyres, drives over kerbs. Tips over in fast corners."] = "Übergroße Reifen, rollt über Bordsteine. Kippt in schnellen Kurven.",
+                ["Oversized tyres, drives over kerbs."] = "Übergroße Reifen, rollt über Bordsteine.",
                 ["Street Hydraulics"] = "Street-Hydraulik",
                 ["Show Hydraulics"] = "Show-Hydraulik",
                 ["Competition Hydraulics"] = "Wettkampf-Hydraulik",

@@ -238,6 +238,12 @@ namespace MarcosBodyshop.Builtin
                 "Now that's a car. It was a rumor before.",
                 "Take a good look. I did that.",
             },
+            ["show-yard"] = new[]
+            {
+                "Hold on. She deserves a minute.",
+                "Now that's a car. It was a rumor before.",
+                "Take a good look. I did that.",
+            },
             ["bye"] = new[]
             {
                 "Bring it back in one piece. Or in several, I charge by the hour.",

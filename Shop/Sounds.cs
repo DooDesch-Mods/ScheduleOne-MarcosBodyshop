@@ -10,9 +10,8 @@ using UnityEngine;
 namespace MarcosBodyshop.Shop
 {
     /// <summary>
-    /// The workshop's sounds: an air wrench when a part goes in (CC0, embedded as <c>fit.pcm</c>), the horn previews,
-    /// and the game's UK drill track from a radio in Marco's hall while the menu is open. The effects' own sounds are in
-    /// <see cref="Fx.Sfx"/>. The game's clips and the radio's model are looked up in what the scene has loaded; nothing of the game
+    /// The horn previews, and the game's UK drill track from a radio in Marco's hall while the menu is open. The effects'
+    /// sounds are in <see cref="Fx.Cues"/>. The game's clips and the radio's model are looked up in what the scene has loaded; nothing of the game
     /// ships with the mod.
     ///
     /// The game scales every source by the player's volume settings itself (<c>AudioSourceController</c>), not in the
@@ -22,7 +21,7 @@ namespace MarcosBodyshop.Shop
     {
         private const string MusicClip = "goat-uk-drill-music-20930";
         private const string RadioModel = "SM_Item_Radio_01";
-        private const float MusicVolume = 0.35f, SwellVolume = 0.8f, FadeSeconds = 0.8f, FitVolume = 0.9f, HornVolume = 0.8f;
+        private const float MusicVolume = 0.35f, FadeSeconds = 0.8f, HornVolume = 0.8f;
         private const float RadioNear = 3f, RadioFar = 28f;
 
         /// <summary>Where the radio stands: on Marco's desk, left of the keyboard, its front towards the hall.</summary>
@@ -39,12 +38,10 @@ namespace MarcosBodyshop.Shop
 
         private static readonly Dictionary<string, AudioClip> _game = new Dictionary<string, AudioClip>(StringComparer.Ordinal);
         private static readonly HashSet<string> _missing = new HashSet<string>(StringComparer.Ordinal);
-        private static AudioClip _fit;
-        private static bool _fitTried;
         private static GameObject _radio;
         private static AudioSource _music;
         private static AudioSource _horn;
-        private static float _level, _target;
+        private static float _level, _target, _duck = 1f, _ducked = 1f;
         private static object _musicLoop;
 
         /// <summary>The player's volume for this kind of sound, master included. 1 before the game's audio exists.</summary>
@@ -56,14 +53,6 @@ namespace MarcosBodyshop.Shop
             }
             catch (Exception e) { Core.Log.Warning("[Sound] reading the " + type + " volume failed - full volume: " + e.Message); }
             return 1f;
-        }
-
-        /// <summary>The air wrench, where a part goes in.</summary>
-        internal static void Wrench(Vector3 at)
-        {
-            var clip = Fit();
-            if (clip == null) { Core.Log.Warning("[Sound] no wrench sound - the part goes in without it."); return; }
-            Fx.Sfx.Play(clip, at, FitVolume);
         }
 
         /// <summary>
@@ -136,12 +125,15 @@ namespace MarcosBodyshop.Shop
             Core.Log.Msg("[Sound] workshop radio off.");
         }
 
-        /// <summary>The show ride turns the radio up, and back down after it.</summary>
-        internal static void Swell(bool up)
+        /// <summary>The show ride sets the radio's level; below zero it goes back to the menu's.</summary>
+        internal static void Swell(float level)
         {
             if (_music == null || !_music.isPlaying || _target <= 0f) return;
-            _target = up ? SwellVolume : MusicVolume;
+            _target = level < 0f ? MusicVolume : Mathf.Max(0.01f, level);
         }
+
+        /// <summary>A loud moment: the radio steps back at once and returns within half a second.</summary>
+        internal static void Duck(float to) => _duck = Mathf.Min(_duck, to);
 
         /// <summary>
         /// While the radio plays: fades towards the target and follows the music volume setting, so moving the slider
@@ -151,8 +143,10 @@ namespace MarcosBodyshop.Shop
         {
             while (_music != null && _music.isPlaying)
             {
-                _level = Mathf.MoveTowards(_level, _target, Time.unscaledDeltaTime * MusicVolume / FadeSeconds);
-                _music.volume = _level * Setting(EAudioType.Music);
+                _level = Mathf.MoveTowards(_level, _target, Time.unscaledDeltaTime * Mathf.Max(MusicVolume, Mathf.Abs(_target - _level)) / FadeSeconds);
+                _ducked = Mathf.MoveTowards(_ducked, _duck, Time.unscaledDeltaTime * (_duck < _ducked ? 12f : 1.6f));
+                if (_ducked <= _duck) _duck = 1f;
+                _music.volume = _level * _ducked * Setting(EAudioType.Music);
                 if (_target <= 0f && _level <= 0f) { _music.Stop(); break; }
                 yield return null;
             }
@@ -219,19 +213,6 @@ namespace MarcosBodyshop.Shop
         private static bool Usable(GameObject go)
             => go != null && go.GetComponent<MeshFilter>()?.sharedMesh != null && go.GetComponent<MeshRenderer>() != null;
 
-        private static AudioClip Fit()
-        {
-            if (_fit != null || _fitTried) return _fit;
-            _fitTried = true;
-            try
-            {
-                _fit = Builtin.HornShop.Pcm("bodyshop_fit", "fit");
-                if (_fit != null) _fit.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-            }
-            catch (Exception e) { Core.Log.Error("[Sound] making the install sound failed - parts go in silently: " + e); }
-            return _fit;
-        }
-
         /// <summary>A clip of the game by name, from what is loaded. Logged once when the game has none by that name.</summary>
         private static AudioClip Game(string name)
         {
@@ -258,6 +239,7 @@ namespace MarcosBodyshop.Shop
             _music = null;
             _horn = null;
             _level = _target = 0f;
+            _duck = _ducked = 1f;
         }
     }
 }

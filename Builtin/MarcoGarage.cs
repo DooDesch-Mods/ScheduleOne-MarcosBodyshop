@@ -86,8 +86,8 @@ namespace MarcosBodyshop.Builtin
             {
                 var b = Session.BodyBox(v);
                 float wide = b.size.x, low = b.min.y;
-                if (v.wheels != null)
-                    foreach (var w in v.wheels)
+                if (v.AllWheels() != null)
+                    foreach (var w in v.AllWheels())
                     {
                         if (w == null || w.wheelModel == null) continue;
                         foreach (var r in w.wheelModel.GetComponentsInChildren<MeshRenderer>())

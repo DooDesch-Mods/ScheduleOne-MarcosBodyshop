@@ -273,10 +273,12 @@ namespace MarcosBodyshop.Shop
         private static void Click(string kind)
         {
             if (Time.unscaledTime < _nextClick) return;
-            _nextClick = Time.unscaledTime + 0.04f;
-            if (kind == "open") Sfx.Ui("ui-open", 0.5f);
-            else if (kind == "back") Sfx.Ui("ui-back", 0.5f);
-            else Sfx.Ui("ui-move", 0.32f, UnityEngine.Random.Range(0.96f, 1.04f));
+            _nextClick = Time.unscaledTime + (kind == "count" ? 0.05f : 0.04f);
+            if (kind == "open") Cues.Ui("ui-open");
+            else if (kind == "back") Cues.Ui("ui-back");
+            else if (kind == "deny") Cues.Ui("ui-deny");
+            else if (kind == "count") Cues.Ui("ui-count");
+            else Cues.Ui("ui-move");
         }
 
         // ---- page calls -----------------------------------------------------------------------------------------
@@ -731,7 +733,7 @@ namespace MarcosBodyshop.Shop
                 bool roof = false;
                 foreach (var hit in Physics.RaycastAll(b.center, Vector3.up, 12f, ~0, QueryTriggerInteraction.Ignore))
                     if (hit.collider != null && !hit.collider.transform.IsChildOf(_vehicle.transform)) { roof = true; break; }
-                PlayerSingleton<PlayerCamera>.Instance.OverrideFOV(62f, 0f);
+                PlayerSingleton<PlayerCamera>.Instance.OverrideFOV(ShowRide.Fov, 0f);
                 ShowRide.Begin(_vehicle, roof, _garage == BodyshopApi.MarcoGarage);
                 return true;
             }

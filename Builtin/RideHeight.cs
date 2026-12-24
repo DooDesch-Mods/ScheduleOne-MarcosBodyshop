@@ -36,6 +36,9 @@ namespace MarcosBodyshop.Builtin
 
         private static Material _rubber, _dark;
 
+        /// <summary>True for a car on monster truck wheels.</summary>
+        internal static bool Giant(LandVehicle v) => ChassisApi.InstalledPart(v, Slot) == "bodyshop_" + Slot + "_monster";
+
         internal static void Register()
         {
             // Low cars hold the road better and touch down sooner; high ones climb kerbs and lean.
@@ -58,7 +61,7 @@ namespace MarcosBodyshop.Builtin
             ["slammed"] = "As low as it goes. Best in corners, worst on kerbs.",
             ["offroad"] = "Chunky tyres and room for kerbs.",
             ["donk"] = "Giant rims. Leans in corners.",
-            ["monster"] = "Oversized tyres, drives over kerbs. Tips over in fast corners.",
+            ["monster"] = "Oversized tyres, drives over kerbs.",
         };
 
         internal static string TextOf(string id)
@@ -70,9 +73,9 @@ namespace MarcosBodyshop.Builtin
         /// <summary>Cars with four wheels on springs; a wheelchair and the like stay as they are.</summary>
         internal static bool Suits(LandVehicle v)
         {
-            if (v == null || v.wheels == null || v.wheels.Count < 4) return false;
+            if (v == null || v.AllWheels() == null || v.AllWheels().Count < 4) return false;
             if (string.Equals(ChassisApi.CodeOf(v), Nitro.Wheelchair, StringComparison.OrdinalIgnoreCase)) return false;
-            foreach (var w in v.wheels) if (w == null || w.wheelCollider == null || w.wheelModel == null) return false;
+            foreach (var w in v.AllWheels()) if (w == null || w.wheelCollider == null || w.wheelModel == null) return false;
             return true;
         }
 

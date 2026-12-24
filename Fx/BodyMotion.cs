@@ -82,10 +82,10 @@ namespace MarcosBodyshop.Fx
                     Keep(c);
                     c.SetPositionAndRotation(pivot + up * p.Up + turn * (c.position - pivot), turn * c.rotation);
                 }
-            if (v.wheels == null || (p.Droop == 0f && p.Spin == 0f && p.Steer == 0f)) return;
-            for (int i = 0; i < v.wheels.Count; i++)
+            if (v.AllWheels() == null || (p.Droop == 0f && p.Spin == 0f && p.Steer == 0f)) return;
+            for (int i = 0; i < v.AllWheels().Count; i++)
             {
-                var w = v.wheels[i];
+                var w = v.AllWheels()[i];
                 var m = w != null ? w.wheelModel : null;
                 if (m == null) continue;
                 Keep(m);

@@ -46,7 +46,7 @@ namespace MarcosBodyshop
             Fx.Install.Tick();
             Shop.Session.Tick();
             Fx.CameraFeel.Tick();
-            Fx.Sfx.Tick();
+            Fx.Cues.Tick();
             Net.Sync.Tick();
             Builtin.Nitro.Tick();
             Builtin.Hydraulics.Tick();
@@ -81,6 +81,7 @@ namespace MarcosBodyshop
             if (world)
             {
                 Shop.Marking.WorldLoaded();
+                Fx.Cues.WorldLoaded();
                 Shop.Sounds.WorldLoaded();
                 Log.Msg("[Core] world loaded.");
                 return;
@@ -90,7 +91,7 @@ namespace MarcosBodyshop
             Builtin.Hydraulics.Reset();
             Builtin.LiftKit.Reset();
             Builtin.Crowd.Reset();
-            Fx.Sfx.Reset();
+            Fx.Cues.Reset();
             Shop.Marking.WorldLeft();
             Builtin.MarcoGarage.WorldLeft();
             Net.Sync.Reset();

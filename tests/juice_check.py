@@ -212,7 +212,7 @@ def shop():
     if not open_menu("shitbox"):
         return
     before = run("bodyshop stand")
-    for c, e in BUYS:
+    for c, e in BUYS[:LIMIT]:
         buy(c, e)
     after = run("bodyshop stand")
     check(abs((num(after, "tilt") or 0) - (num(before, "tilt") or 0)) < 2, "the car stands as before", after.strip()[-160:])
@@ -262,6 +262,8 @@ def save():
     import s1 as bridge
     game = bridge.Game(SLOT)
     slot = game.health().get("saveSlot")
+    if not isinstance(slot, int) or slot < 1:
+        slot = 5  # an older bridge does not know it; test slots load save 5
     check(bool(game.call("save_now", timeout_ms=30000).get("ok")), "the game saves", "slot %s" % slot)
     time.sleep(4)
     game.call("return_to_menu")
@@ -285,25 +287,37 @@ def save():
     run("bodyshop exit")
 
 
+def log_of(slot):
+    table = json.loads(subprocess.run([sys.executable, os.path.join(ROOT, "Workspace", "tools", "slots", "slots.py"), "table"], capture_output=True, text=True).stdout)
+    # The 0.4.8 test copy is not in the slot table; beta048/s1beta.py --test runs this file against it.
+    root = table[slot]["root"] if slot in table else os.path.join(ROOT, "_MPTest" + slot[-1], "Schedule I")
+    return os.path.join(root, "MelonLoader", "Latest.log")
+
+
+def no_errors(start):
+    bad = [l for l in log()[start:].splitlines() if re.search(r"\[(Marco's Bodyshop|Marco's_Bodyshop|MarcosBodyshop|Chassis)\]", l) and re.search(r"ERROR|failed|Exception", l)]
+    bad += [l for l in log()[start:].splitlines() if "Unhandled exception" in l or "Il2CppException" in l]
+    check(not bad, "no errors in the log", " | ".join(bad[:6])[:900])
+
+
 def main():
-    global SLOT, LOG, SHOTS
+    global SLOT, LOG, SHOTS, LIMIT
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", default=os.environ.get("S1_SLOT", "mptest"))
     ap.add_argument("--only", default=os.environ.get("JUICE_ONLY", "stand,dance,shop,high,yard,save"))
+    ap.add_argument("--buys", type=int, default=99, help="only the first N purchases of the shop part")
     ap.add_argument("--shots", default=os.environ.get("JUICE_SHOTS", ""))
     a = ap.parse_args()
-    SLOT, SHOTS = a.slot, a.shots
-    table = json.loads(subprocess.run([sys.executable, os.path.join(ROOT, "Workspace", "tools", "slots", "slots.py"), "table"], capture_output=True, text=True).stdout)
-    LOG = os.path.join(table[SLOT]["root"], "MelonLoader", "Latest.log")
+    SLOT, SHOTS, LIMIT = a.slot, a.shots, a.buys
+    LOG = log_of(SLOT)
     start = len(log())
     s1("time", "1200")
     for part in a.only.split(","):
         {"stand": stand, "dance": dance, "shop": shop, "high": high, "yard": yard, "save": save}[part.strip()]()
-    bad = [l for l in log()[start:].splitlines() if re.search(r"\[(Marco's Bodyshop|Marco's_Bodyshop|MarcosBodyshop|Chassis)\]", l) and re.search(r"ERROR|failed|Exception", l)]
-    bad += [l for l in log()[start:].splitlines() if "Unhandled exception" in l or "Il2CppException" in l]
-    check(not bad, "no errors in the log", " | ".join(bad[:6])[:900])
+    no_errors(start)
     print("%d check(s) failed" % fails)
     sys.exit(1 if fails else 0)
 
 
-main()
+if __name__ == "__main__":
+    main()

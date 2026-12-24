@@ -1,0 +1,175 @@
+# What each moment in the workshop sounds like. Read by Fx/Cues.cs in the game and by tests/cue_preview.py on the desk.
+#
+#   alias <short> = <clip name>
+#   cue <name> [gain <x>] [duck <x>] [near <m>]
+#     <volume> [at s] [pitch x] [len s] [in s] [out s] [lp Hz] [hp Hz] [loop] : <clip>@<from>-<to> | <clip>@<from>-<to> ...
+#
+# duck is how far the radio steps back for it, near is how many metres away it is still at full volume. Every line under a cue is a layer; the clips behind the colon are its variants, never the same one twice in a row.
+# Clips are the game's own, found by name in what it has loaded, so none of them ships with the mod. "own:" is a file
+# beside this one. from and to are seconds in the clip, len is how long the layer sounds.
+
+alias hard = Pneumatic_Sliding_Door_Open_Or_Close_Building_Or_Mall_Entrance_Hard_End_01
+alias soft = Pneumatic_Sliding_Door_Open_Or_Close_Building_Or_Mall_Entrance_Soft_End_01
+alias trunk = Ford_Tempo_Int_Trunk_Close_01
+alias latch = Cadillac_Ext_Trunk_Release_Open_01
+alias door = Residential_Metal_Entrance_Door_Int_Open_02
+alias small = Explosion_Small_Blast_07
+alias fuel = mixkit-fuel-explosion-1705
+alias big = hq-explosion-6288
+alias skid = Tire_Skid_On_Pavement_Car_Pulling_Away_01
+alias spray = spray_paint_spray_loop_01
+
+# paint
+cue spray duck 0.6
+  1.0 loop in 0.05 out 0.25 pitch 0.94 : spray@0.0 | spray@0.6
+  0.8 loop in 0.12 out 0.35 pitch 0.5 lp 2600 : spray@0.3 | spray@1.0
+  0.5 out 0.1 pitch 0.85 : spray three times@0.0-0.2 | spray three times@0.33-0.5 | spray three times@0.64-0.83
+cue spray-end
+  0.6 out 0.25 pitch 1.1 : soft@0.39-0.90
+cue gloss duck 0.6
+  1.0 pitch 0.5 out 0.12 : punch_whoosh_11@0.02-0.34 | punch_whoosh_13@0.0-0.23 | punch_whoosh_05@0.0-0.22
+  0.35 at 0.12 pitch 1.5 out 0.4 hp 500 : glossy_interface_01@0.0-1.1 | glossy_interface_26@0.0-1.0
+
+# air wrench
+cue wrench
+  0.9 out 0.05 : own:fit@0.0-0.32 | own:fit@0.33-0.64 | own:fit@0.67-1.10
+cue hit gain 0.84 duck 0.5
+  0.75 out 0.04 : own:fit@0.03-0.22 | own:fit@0.35-0.54 | own:fit@0.72-0.93
+  0.8 out 0.15 : Metal impact 1@0.0-0.5 | Metal impact 2@0.0-0.5 | metal_impact_01@0.0-0.5 | metal_impact_02@0.0-0.4 | metal_impact_05@0.0-0.5
+  1.0 out 0.1 : Electricity spark 1@0.03-0.45 | Electricity spark 2@0.04-0.45 | Electricity spark 3@0.0-0.45
+  0.4 at 0.05 out 0.15 hp 1800 : electrical_fuse_burst_10@0.0-0.35 | electrical_fuse_burst_02@0.0-0.35
+  0.7 out 0.15 pitch 0.9 lp 380 : small@0.0-0.3
+
+# on the jack
+cue jack-up duck 0.5
+  1.0 out 0.04 pitch 1.15 : Electric motor start@0.02-0.43
+  1.0 at 0.02 len 0.5 in 0.03 out 0.12 pitch 0.8 : motor-loop-3-83478@0.0-1.2 | motor-loop-3-83478@0.7-1.6
+  0.5 at 0.05 out 0.1 pitch 1.3 : soft@0.0-0.35
+  0.4 at 0.12 out 0.05 pitch 0.7 : Metal Squeak@0.0-0.2
+  0.7 at 0.40 out 0.06 : Manhole close@0.39-0.55 | latch@0.045-0.15
+cue jack-down
+  0.8 out 0.1 : soft@0.39-0.75 | hard@0.69-0.95
+cue tyre duck 0.6
+  1.0 loop in 0.05 out 0.12 : tires_rolling_on_dirt_03_loop@0.0
+  1.0 loop in 0.05 out 0.12 pitch 0.7 : tires_rolling_on_dirt_03_loop@1.2
+  1.0 loop in 0.05 out 0.12 : motor-loop-3-83478@0.0
+cue burnout
+  0.75 loop in 0.1 out 0.3 : BurnoutSFX@1.5
+cue brake duck 0.5
+  1.0 out 0.1 pitch 1.1 : Handbrake@0.05-0.45
+  0.6 out 0.08 pitch 1.35 : skid@0.5-0.8 | skid@0.9-1.2
+cue land gain 0.72 duck 0.5 near 8
+  1.0 out 0.2 pitch 0.85 : trunk@0.20-0.70
+  0.8 out 0.2 pitch 0.75 lp 2200 : Metal impact 3@0.0-0.5 | Metal impact 1@0.0-0.5
+  0.7 out 0.15 pitch 0.8 lp 320 : small@0.0-0.35
+  0.45 at 0.06 out 0.05 pitch 0.75 : Metal Squeak@0.0-0.2
+  0.5 at 0.10 out 0.1 : latch@0.245-0.42
+cue land-heavy gain 0.8 duck 0.35 near 10
+  0.9 out 0.4 pitch 0.75 lp 260 : big@0.0-0.7
+  0.45 at 0.05 out 0.4 pitch 1.35 : metal_squeak_big_03@0.0-0.9
+cue scrape
+  0.9 out 0.1 : Manhole close@0.03-0.38
+  0.4 out 0.25 pitch 1.9 : metal_squeak_big_03@0.1-0.9
+  1.0 out 0.1 : Electricity spark 1@0.03-0.45 | Electricity spark 2@0.04-0.45
+cue stretch duck 0.5
+  0.9 in 0.05 out 0.3 pitch 1.7 : metal_squeak_big_03@0.0-1.1 | metal_squeak_big_21@0.7-1.8
+cue lock
+  0.6 in 0.03 out 0.12 pitch 0.8 lp 2600 : skid@0.5-0.8 | skid@0.8-1.1 | skid@1.1-1.4
+  0.4 out 0.06 : Handbrake@0.10-0.35
+cue panel
+  0.9 out 0.1 : Metal hatch open@0.28-0.55 | Metal hatch close@0.24-0.5 | latch@0.04-0.2
+
+# engine
+cue pop
+  0.8 out 0.08 pitch 1.7 : small@0.0-0.3 | electrical_fuse_burst_01@0.0-0.25
+cue growl duck 0.35
+  0.9 loop in 0.08 out 0.2 : low_med_on@0.0
+cue scream duck 0.35
+  0.75 loop in 0.08 out 0.2 : high_on@0.0
+cue spool duck 0.4
+  1.0 in 0.1 out 0.1 pitch 1.35 : hard@0.0-0.65
+cue blowoff duck 0.4
+  1.0 out 0.15 pitch 1.2 : hard@0.69-1.05 | soft@0.39-0.85
+
+# lamps
+cue relay duck 0.5
+  1.0 out 0.03 pitch 0.8 : Light switch on@0.045-0.15 | Light switch off@0.05-0.14
+  0.9 out 0.05 pitch 1.2 : latch@0.045-0.15
+  0.7 out 0.05 : Electricity spark 1@0.03-0.25 | Electricity spark 2@0.04-0.25 | Electricity spark 3@0.0-0.2
+cue ballast duck 0.5
+  1.0 loop in 0.01 out 0.04 hp 250 : zapping@1.0
+  1.0 loop in 0.01 out 0.04 pitch 2.0 : Vending machine hum@2.0
+cue strike duck 0.4
+  1.0 out 0.3 pitch 1.5 : Taser charge@0.0-1.0
+  0.8 out 0.15 pitch 1.2 : electrical_fuse_burst_02@0.0-0.35 | electrical_fuse_burst_10@0.0-0.35
+  0.7 out 0.2 lp 500 : small@0.0-0.35
+
+# nitro
+cue nitro-on gain 0.78 duck 0.35
+  1.0 out 0.35 pitch 1.15 : fuel@0.08-1.0
+  0.7 out 0.1 pitch 1.1 : hard@0.69-1.0
+cue nitro-roar duck 0.35
+  0.9 loop in 0.12 out 0.18 pitch 1.35 : Gas torch burn looped@0.5
+  0.7 loop in 0.12 out 0.18 pitch 0.85 lp 1800 : SFX_FireBig_L@1.0
+cue nitro-off duck 0.4
+  0.9 out 0.25 : soft@0.39-0.95
+  0.6 at 0.14 out 0.08 pitch 1.8 : small@0.0-0.3
+  0.4 at 0.31 out 0.08 pitch 2.0 : small@0.0-0.3
+cue spit
+  0.9 out 0.08 pitch 1.5 : small@0.0-0.33 | big@0.0-0.3 | fuel@0.0-0.3
+
+# roof load
+cue strap
+  1.0 out 0.05 : Key unlock@0.02-0.2
+  0.5 at 0.05 out 0.05 pitch 0.65 : Metal Squeak@0.0-0.2
+cue load gain 0.85 duck 0.5
+  0.8 out 0.1 : Cardboard impact 1@0.0-0.4 | Cardboard impact 2@0.0-0.28 | Cardboard impact 3@0.0-0.34
+  0.9 out 0.15 : trunk@0.20-0.65
+  0.5 at 0.02 out 0.1 : Wood impact 1@0.0-0.4 | Wood impact 2@0.0-0.4 | Wood impact 3@0.0-0.4
+  0.4 at 0.10 out 0.05 pitch 0.8 : Metal Squeak@0.0-0.2
+
+# hydraulics
+cue pump gain 0.93 duck 0.7 near 10
+  1.0 out 0.05 pitch 1.45 : Electric motor start@0.03-0.43
+  0.8 at 0.12 len 0.5 in 0.03 out 0.12 pitch 1.7 : Electric motor loop@0.2-3.0 | Electric motor loop@2.0-5.0
+  1.0 at 0.05 len 0.5 in 0.04 out 0.15 pitch 0.8 lp 900 : Electric motor loop@0.8-3.0 | Electric motor loop@2.6-5.0
+  1.0 at 0.03 len 0.55 in 0.03 out 0.12 pitch 1.25 : motor-loop-3-83478@0.0-1.2 | motor-loop-3-83478@0.6-1.8
+  1.0 at 0.03 len 0.55 in 0.03 out 0.12 pitch 0.75 : motor-loop-3-83478@0.2-1.2 | motor-loop-3-83478@0.7-1.6
+  0.9 out 0.1 pitch 0.8 : trunk@0.20-0.45 | latch@0.04-0.2
+  0.6 out 0.08 pitch 1.3 : soft@0.0-0.3 | hard@0.0-0.3
+cue valve near 10
+  0.9 out 0.12 : soft@0.39-0.80 | hard@0.69-0.98 | soft@0.39-0.65
+  0.4 out 0.1 pitch 1.2 : Electric motor stop@0.28-0.6
+cue hop gain 0.57 duck 0.45 near 10
+  1.0 out 0.1 pitch 1.1 : door@0.13-0.5
+  1.0 out 0.25 pitch 0.75 lp 420 : small@0.0-0.4
+  0.8 at 0.07 out 0.35 pitch 0.9 : soft@0.39-0.95 | hard@0.69-1.05
+  0.8 out 0.08 pitch 1.2 : hard@0.69-0.95 | soft@0.39-0.65
+  0.8 out 0.05 pitch 1.7 : Electric motor start@0.05-0.43
+  0.4 out 0.05 pitch 1.2 : Metal Squeak@0.0-0.2
+
+# show ride
+cue lights-out duck 0.2
+  1.0 out 0.03 pitch 0.7 : Light switch off@0.05-0.14
+  0.8 out 0.2 pitch 0.7 lp 1200 : door@0.14-0.55
+  0.45 at 0.03 out 0.4 pitch 0.5 : Electric motor stop@0.15-0.75
+cue spot
+  1.0 out 0.03 pitch 0.65 : Light switch on@0.045-0.15
+  0.6 out 0.15 pitch 0.8 lp 1600 : door@0.14-0.45
+  0.35 out 0.15 pitch 0.8 : electrical_fuse_burst_02@0.0-0.35
+cue lights-on
+  1.0 out 0.03 pitch 0.8 : Light switch on@0.045-0.15
+  0.5 out 0.15 pitch 0.85 lp 1200 : door@0.14-0.45
+
+# menu, in the player's ear
+cue ui-move
+  0.25 : general_click_03@0.0-0.02
+  0.4 : smooth_rollover_05@0.0-0.03
+cue ui-open
+  0.45 out 0.1 : glossy_click_10@0.0-0.3
+cue ui-back
+  0.4 out 0.1 pitch 0.75 : glossy_click_10@0.0-0.3
+cue ui-deny
+  0.6 out 0.1 : glossy_fail_02@0.0-0.6
+cue ui-count
+  1.0 pitch 1.4 : Tick 1@0.0-0.1 | Tick 2@0.0-0.1 | Tick 3@0.0-0.1
