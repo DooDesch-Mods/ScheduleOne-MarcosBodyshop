@@ -26,7 +26,6 @@ namespace MarcosBodyshop.Builtin
     /// </summary>
     internal static class MarcoGarage
     {
-        private const string VanillaChoice = "I'd like to repaint my vehicle";
         private static string ChoiceText => L10n.T("Pimp my ride");
 
         // The lot in front of the hall, measured in game: from the hall's wall over the parking stalls to the
@@ -145,20 +144,18 @@ namespace MarcosBodyshop.Builtin
             {
                 var dc = ((NPC)m).DialogueHandler?.GetComponent<DialogueController>();
                 if (dc == null) { Core.Log.Warning("[Marco] Marco has no dialogue controller yet."); return; }
-                var choices = dc.Choices;
-                for (int i = 0; i < choices.Count; i++)
+                _choiceReplaced = true;
+                var c = RepaintChoice(dc);
+                if (c == null)
                 {
-                    var c = choices[i];
-                    if (c == null || (c.ChoiceText != VanillaChoice && c.ChoiceText != ChoiceText)) continue;
-                    c.ChoiceText = ChoiceText;
-                    c.onChoosen = new UnityEvent();
-                    c.onChoosen.AddListener((Action)OnChosen);
-                    _choiceReplaced = true;
-                    Core.Log.Msg("[Marco] repaint choice replaced by '" + ChoiceText + "'.");
+                    Core.Log.Error("[Marco] Marco has no repaint choice - the bodyshop cannot be opened from his dialogue. His choices: " + Choices(dc));
                     return;
                 }
-                Core.Log.Error("[Marco] Marco has no '" + VanillaChoice + "' choice - the bodyshop cannot be opened from his dialogue.");
-                _choiceReplaced = true;
+                string was = c.ChoiceText;
+                c.ChoiceText = ChoiceText;
+                c.onChoosen = new UnityEvent();
+                c.onChoosen.AddListener((Action)OnChosen);
+                Core.Log.Msg("[Marco] repaint choice '" + was + "' replaced by '" + ChoiceText + "'.");
             }
             catch (Exception e) { Core.Log.Error("[Marco] replacing the repaint choice failed: " + e); }
         }
@@ -171,6 +168,29 @@ namespace MarcosBodyshop.Builtin
             if (handler == null) { Core.Log.Warning("[Marco] no dialogue handler to say: " + text); return; }
             if (GameCompat.Is048) GameCompat.Call(handler, new[] { "ShowRawWorldspaceText" }, text, 5f);
             else handler.ShowWorldspaceDialogue(text, 5f);
+        }
+
+        /// <summary>
+        /// Marco's repaint choice, found by its shape: the text depends on the game's language. Marco adds two choices
+        /// of his own in Awake, before any other mod can. Both have a check whether they are allowed; only the one for
+        /// a stuck vehicle also has a check whether it shows, and a conversation that follows.
+        /// </summary>
+        private static DialogueController.DialogueChoice RepaintChoice(DialogueController dc)
+        {
+            var choices = dc.Choices;
+            for (int i = 0; i < choices.Count; i++)
+            {
+                var c = choices[i];
+                if (c != null && c.isValidCheck != null && c.shouldShowCheck == null && c.Conversation == null) return c;
+            }
+            return null;
+        }
+
+        private static string Choices(DialogueController dc)
+        {
+            var all = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < dc.Choices.Count; i++) all.Add(dc.Choices[i] == null ? "none" : "'" + dc.Choices[i].ChoiceText + "'");
+            return all.Count == 0 ? "none" : string.Join(", ", all);
         }
 
         private static void OnChosen()
