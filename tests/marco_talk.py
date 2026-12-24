@@ -69,14 +69,11 @@ def main():
     game.call("teleport", {"x": 5, "y": 1.2, "z": -8.5, "yaw": 180})
     game.run("spawnvehicle " + a.car)
     time.sleep(2.5)
-    found = game.call("find_world_objects", {"name": "Marco", "activeOnly": True, "limit": 40})
-    spots = [o for o in json.loads(json.dumps(found)).get("result", {}).get("objects", []) if "Marco" in json.dumps(o)]
-    print("info Marco: %s" % (json.dumps(spots[:1])[:400]), flush=True)
     opened = None
     for x, z in ((8.3, -10.3), (7.6, -9.4), (9.4, -10.4), (7.4, -10.6), (6.8, -8.8)):
         game.call("teleport", {"x": x, "y": 1.2, "z": z, "yaw": 0})
         time.sleep(1)
-        opened = game.call("interact", {"query": "Marco"})
+        opened = game.call("interact", {"query": "Marco/Dialogue Interaction"})
         if opened.get("ok"):
             break
     if not check(bool(opened and opened.get("ok")), "Marco can be talked to", json.dumps(opened.get("result") or opened.get("error"))[:300]):
