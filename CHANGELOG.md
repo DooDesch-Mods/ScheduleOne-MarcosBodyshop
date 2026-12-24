@@ -11,10 +11,14 @@ project adheres to Semantic Versioning.
 - Ride Height: Low, Slammed, Off-Road, Donk on giant rims or a Monster Truck.
 - Hydraulics in three stages: tap X to hop, hold X with W/A/S/D to lift a side. `HydraulicsKey` changes the key.
 - Marco comments on what you buy and shows off the car when you leave.
+- Every step has its own sound, from the impact wrench on the wheels to the roar of the nitro.
 
 ### Changed
 - Needs Chassis 1.16.0 or newer.
 - Live installs, ride heights and hydraulics have not been tested in co-op yet.
+
+### Fixed
+- Nitro pushes the car again on game version 0.4.8.
 
 ## [1.4.1] - 2026-12-24
 
