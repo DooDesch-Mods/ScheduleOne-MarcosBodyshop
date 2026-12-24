@@ -73,17 +73,19 @@ def main():
     for x, z in ((8.3, -10.3), (7.6, -9.4), (9.4, -10.4), (7.4, -10.6), (6.8, -8.8)):
         game.call("teleport", {"x": x, "y": 1.2, "z": z, "yaw": 0})
         time.sleep(1)
-        opened = game.call("interact", {"query": "Marco/Dialogue Interaction"})
+        # The talk point hangs on his spine, too deep for the path to name him; the nearest one is his, and the menu proves it.
+        opened = game.call("interact", {"query": "Spine2/Dialogue Interaction"})
         if opened.get("ok"):
             break
     if not check(bool(opened and opened.get("ok")), "Marco can be talked to", json.dumps(opened.get("result") or opened.get("error"))[:300]):
         return 1
-    seen = ""
+    # ui_find goes by the path; the text stands in the label.
+    mine, seen = None, []
     for _ in range(14):
         time.sleep(0.7)
-        listed = game.call("ui_find", {"query": choice})
-        seen = json.dumps(listed.get("result"), ensure_ascii=False)
-        if (listed.get("result") or {}).get("total") or (listed.get("result") or {}).get("elements"):
+        seen = (game.call("ui_find", {"query": "DialogueChoice"}).get("result") or {}).get("elements") or []
+        mine = next((i for i, e in enumerate(seen) if choice in e.get("label", "")), None)
+        if mine is not None:
             break
         game.call("dialogue_continue")
     if a.shot:
@@ -93,8 +95,9 @@ def main():
             import shutil
             shutil.copy(p.group(1).replace("\\\\", "\\"), a.shot)
     start = len(log())
-    clicked = game.call("ui_click", {"query": choice})
-    check(bool(clicked.get("ok")), "'%s' is among his answers" % choice, seen[:300] if not clicked.get("ok") else "")
+    check(mine is not None, "'%s' is among his answers" % choice, json.dumps(seen, ensure_ascii=False)[:300])
+    clicked = game.call("ui_click", {"query": "DialogueChoice", "index": mine}) if mine is not None else {"error": "no such answer"}
+    check(bool(clicked.get("ok")), "the answer takes a click", json.dumps(clicked.get("result") or clicked.get("error"), ensure_ascii=False)[:200])
     m = wait(r"\[Menu\] open: garage 'marco'[^\n]*", start, 8)
     check(bool(m), "his answer opens the bodyshop", m.group(0)[:160] if m else log()[start:][-400:])
     print("%d check(s) failed" % fails)
