@@ -4,7 +4,7 @@
 
 **Download:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/2987) · [Thunderstore](https://thunderstore.io/c/schedule-i/p/DooDesch/MarcosBodyshop/) · [GitHub Releases](https://github.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/releases)
 
-![Version](https://img.shields.io/badge/version-1.4.1-blue)
+![Version](https://img.shields.io/badge/version-1.5.0-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
 ![Status](https://img.shields.io/badge/status-beta-yellow)
@@ -56,6 +56,7 @@ Hydraulics have `HydraulicsKey`. Nitro has `NitroKey`, `NitroBoost`, `NitroSecon
 
 Everyone needs the mod. Every player can tune any car at Marco's, not only the host, and pays from their own
 bank balance. One player at a time uses the garage. Every player sees the result.
+The live installs, ride heights and hydraulics of 1.5.0 have not been tested in co-op yet.
 
 ## For mod authors
 
@@ -83,6 +84,9 @@ The tuning is saved by Chassis and stays on the cars without this mod.
 
 | | |
 |---|---|
+| ![Ride heights](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/ride-height.jpg) | ![Paint goes on live](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/live-paint.jpg) |
+| ![A van as a Monster Truck](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/monster-truck.jpg) | ![A Donk hopping on its hydraulics](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/donk-hop.jpg) |
+| ![An engine upgrade going in](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/engine-sparks.jpg) | ![The show ride](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/show-ride.jpg) |
 | ![Paint](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/paint.jpg) | ![Lights & Looks](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/looks.jpg) |
 | ![Engine stages with stat bars](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/engine.jpg) | ![The garage menu](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/menu.jpg) |
 | ![The RV on Marco's lot](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/rv.jpg) | ![The RV's interior parts](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/interior.jpg) |
@@ -104,7 +108,7 @@ Install from the [Thunderstore page](https://thunderstore.io/c/schedule-i/p/DooD
 
 - [MelonLoader](https://melonwiki.xyz/) 0.7.3 or newer
 - [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.1 or newer
-- [Chassis](https://www.nexusmods.com/schedule1/mods/2918) 1.15.1 or newer
+- [Chassis](https://www.nexusmods.com/schedule1/mods/2918) 1.16.0 or newer
 - [Sideload](https://www.nexusmods.com/schedule1/mods/2360) 1.37.0 or newer
 
 ## Use as a dependency
