@@ -171,7 +171,7 @@ namespace MarcosBodyshop.Builtin
             if (Time.time < _nextHop) return;
             var c = Of(id, lv);
             int grounded = 0;
-            for (int i = 0; i < lv.wheels.Count; i++) if (lv.wheels[i] != null && lv.wheels[i].wheelCollider.isGrounded) grounded++;
+            for (int i = 0; i < lv.AllWheels().Count; i++) if (lv.AllWheels()[i] != null && lv.AllWheels()[i].wheelCollider.isGrounded) grounded++;
             if (grounded < 2 || lv.Rb == null) return;
             _nextHop = Time.time + HopPause;
             int from = mask == 0 ? All : mask;
@@ -179,9 +179,9 @@ namespace MarcosBodyshop.Builtin
             // All four together throw the car straight up; fewer lift their end around the wheels that stay down.
             if (from == All) lv.Rb.AddForce(Vector3.up * speed, ForceMode.VelocityChange);
             else
-                for (int i = 0; i < lv.wheels.Count; i++)
+                for (int i = 0; i < lv.AllWheels().Count; i++)
                     if ((c.Corner[i] & from) != 0)
-                        lv.Rb.AddForceAtPosition(lv.transform.up * (lv.Rb.mass * 0.25f * speed * 0.95f), lv.wheels[i].transform.position, ForceMode.Impulse);
+                        lv.Rb.AddForceAtPosition(lv.transform.up * (lv.Rb.mass * 0.25f * speed * 0.95f), lv.AllWheels()[i].transform.position, ForceMode.Impulse);
             Move(id, "h" + from);
         }
 
@@ -214,11 +214,11 @@ namespace MarcosBodyshop.Builtin
         private static Car Of(int id, LandVehicle v)
         {
             if (_cars.TryGetValue(id, out var c) && c.V != null) return c;
-            c = new Car { V = v, Corner = new int[v.wheels.Count], Drop = new float[v.wheels.Count], LastY = v.transform.position.y };
-            for (int i = 0; i < v.wheels.Count; i++)
+            c = new Car { V = v, Corner = new int[v.AllWheels().Count], Drop = new float[v.AllWheels().Count], LastY = v.transform.position.y };
+            for (int i = 0; i < v.AllWheels().Count; i++)
             {
-                if (v.wheels[i] == null) continue;
-                var p = v.transform.InverseTransformPoint(v.wheels[i].transform.position);
+                if (v.AllWheels()[i] == null) continue;
+                var p = v.transform.InverseTransformPoint(v.AllWheels()[i].transform.position);
                 c.Corner[i] = p.z > 0f ? (p.x < 0f ? FL : FR) : (p.x < 0f ? RL : RR);
             }
             _cars[id] = c;
@@ -228,7 +228,7 @@ namespace MarcosBodyshop.Builtin
         private static void Show(int id, string move)
         {
             var v = ShopNet.VehicleById(id);
-            if (v == null || v.wheels == null || move.Length < 2 || !int.TryParse(move.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int mask))
+            if (v == null || v.AllWheels() == null || move.Length < 2 || !int.TryParse(move.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int mask))
             {
                 Core.Log.Warning("[Hydro] move '" + move + "' for net " + id + " cannot be shown.");
                 return;
@@ -358,7 +358,7 @@ namespace MarcosBodyshop.Builtin
             if (lv != null && lv.Rb != null)
             {
                 int g = 0;
-                foreach (var w in lv.wheels) if (w != null && w.wheelCollider.isGrounded) g++;
+                foreach (var w in lv.AllWheels()) if (w != null && w.wheelCollider.isGrounded) g++;
                 s += "; y " + lv.transform.position.y.ToString("F3") + ", grounded " + g + ", pitch " + Mathf.DeltaAngle(0f, lv.transform.eulerAngles.x).ToString("F1") + ", roll " + Mathf.DeltaAngle(0f, lv.transform.eulerAngles.z).ToString("F1");
             }
             return s;

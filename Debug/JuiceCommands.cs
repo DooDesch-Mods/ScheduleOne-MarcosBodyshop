@@ -161,7 +161,7 @@ namespace MarcosBodyshop.Debug
             if (v == null) return "no car near";
             string s = v.VehicleName + " tilt " + F(Vector3.Angle(v.transform.up, Vector3.up)) + " speed " + F(v.Rb != null ? v.Rb.velocity.magnitude : 0f) + " y " + F(v.transform.position.y);
             float worst = 0f, size = 0f;
-            foreach (var w in v.wheels)
+            foreach (var w in v.AllWheels())
             {
                 if (w == null || w.wheelModel == null) continue;
                 // Radius from the mesh, not from the world box: a turned wheel's box is larger than the wheel.

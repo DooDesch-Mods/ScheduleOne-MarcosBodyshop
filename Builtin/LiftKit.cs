@@ -39,7 +39,7 @@ namespace MarcosBodyshop.Builtin
         internal static void Add(LandVehicle v, GameObject wheel)
         {
             foreach (var k in _kits)
-                if (k.V == v && k.Root == null && !k.Failed && k.Wheels.Count < v.wheels.Count) { k.Wheels.Add(wheel); return; }
+                if (k.V == v && k.Root == null && !k.Failed && k.Wheels.Count < v.AllWheels().Count) { k.Wheels.Add(wheel); return; }
             var made = new Kit { V = v };
             made.Wheels.Add(wheel);
             _kits.Add(made);

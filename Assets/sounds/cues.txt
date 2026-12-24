@@ -101,7 +101,7 @@ cue strike
   0.35 out 0.1 pitch 1.2 : electrical_fuse_burst_02@0.0-0.3
 
 # nitro
-cue nitro-on gain 0.85 duck 0.35
+cue nitro-on gain 0.78 duck 0.35
   1.0 out 0.35 pitch 1.15 : fuel@0.08-1.0
   0.7 out 0.1 pitch 1.1 : hard@0.69-1.0
 cue nitro-roar

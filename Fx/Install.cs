@@ -400,8 +400,8 @@ namespace MarcosBodyshop.Fx
             var v = j.V;
             Vector3 best = j.At(side, -0.5f, front ? 0.6f : -0.6f);
             float far = float.MinValue;
-            if (v.wheels != null)
-                foreach (var w in v.wheels)
+            if (v.AllWheels() != null)
+                foreach (var w in v.AllWheels())
                 {
                     if (w == null || w.wheelModel == null) continue;
                     var p = v.transform.InverseTransformPoint(w.wheelModel.position) - j.C;
@@ -464,8 +464,8 @@ namespace MarcosBodyshop.Fx
         internal static List<Vector3> Ground(LandVehicle v)
         {
             var list = new List<Vector3>();
-            if (v.wheels == null) return list;
-            foreach (var w in v.wheels)
+            if (v.AllWheels() == null) return list;
+            foreach (var w in v.AllWheels())
             {
                 if (w == null || w.wheelModel == null) continue;
                 float r = w.wheelCollider != null ? w.wheelCollider.radius * w.wheelCollider.transform.lossyScale.y : 0.35f;
@@ -507,7 +507,7 @@ namespace MarcosBodyshop.Fx
             foreach (var at in rear) { var g = Puffs.Play("SprayMist", at, j.Way(0f, 0.45f, -1f), 0f, c, 1.7f); if (g != null) { made.Add(g); j.Undo.Add(() => Puffs.Stop(g, 2.2f)); } }
             var engine = Revving(j, 1.8f, 1);
             var skid = Sound(j, "burnout", rear[0]);
-            j.Pose.SpinOnly = i => j.V.transform.InverseTransformPoint(j.V.wheels[i].transform.position).z < j.C.z;
+            j.Pose.SpinOnly = i => j.V.transform.InverseTransformPoint(j.V.AllWheels()[i].transform.position).z < j.C.z;
             j.Undo.Add(() => j.Pose.SpinOnly = null);
             float spin = 0f;
             for (float t = 0f; t < 1.9f; t += Time.deltaTime)

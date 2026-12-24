@@ -73,9 +73,9 @@ namespace MarcosBodyshop.Builtin
         /// <summary>Cars with four wheels on springs; a wheelchair and the like stay as they are.</summary>
         internal static bool Suits(LandVehicle v)
         {
-            if (v == null || v.wheels == null || v.wheels.Count < 4) return false;
+            if (v == null || v.AllWheels() == null || v.AllWheels().Count < 4) return false;
             if (string.Equals(ChassisApi.CodeOf(v), Nitro.Wheelchair, StringComparison.OrdinalIgnoreCase)) return false;
-            foreach (var w in v.wheels) if (w == null || w.wheelCollider == null || w.wheelModel == null) return false;
+            foreach (var w in v.AllWheels()) if (w == null || w.wheelCollider == null || w.wheelModel == null) return false;
             return true;
         }
 
