@@ -31,7 +31,7 @@ over the car, the camera moves to the part you look at, and the car shows each c
 - **Nitro** - hold Left Ctrl for a boost with a nitrous rush and blue flames at the exhaust. The stamina bar shows
   the tank, which refills by itself in 90 seconds.
 - **Ride Height** - Low, Slammed, Off-Road, Donk on giant rims or a Monster Truck. Low cars corner better, high ones
-  roll over kerbs and tip over sooner.
+  roll over kerbs.
 - **Hydraulics** - three stages, each hops higher. Tap X to hop. Hold X and use W/A/S/D to lift the front, a side or
   the rear, Space to jump. Works while the car stands or rolls slowly.
 - **Turbo**, and **Drift Tyres** or **Grip Tyres**.
