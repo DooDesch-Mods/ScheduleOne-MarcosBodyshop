@@ -79,7 +79,8 @@ namespace MarcosBodyshop.Builtin
             catch (Exception e) { Core.Log.Warning("[Looks] switching the headlights on for the preview failed: " + e.Message); }
         }
 
-        private static void HeadlightsBack(LandVehicle v)
+        /// <summary>Also after a purchase: the bought xenon stays lit until the player moves on.</summary>
+        internal static void HeadlightsBack(LandVehicle v)
         {
             if (_lightsWere == null) return;
             bool was = _lightsWere.Value;

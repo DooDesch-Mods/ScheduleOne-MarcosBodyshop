@@ -40,13 +40,24 @@ namespace MarcosBodyshop
 
         public override void OnUpdate()
         {
+            Fx.BodyMotion.Undo();
             Later.Tick();
             if (!_inWorld) return;
+            Fx.Install.Tick();
             Shop.Session.Tick();
+            Fx.CameraFeel.Tick();
+            Fx.Sfx.Tick();
             Net.Sync.Tick();
             Builtin.Nitro.Tick();
+            Builtin.Hydraulics.Tick();
+            Builtin.Crowd.Tick();
             Builtin.MarcoGarage.Tick();
             Builtin.Trunk.Tick();
+        }
+
+        public override void OnFixedUpdate()
+        {
+            if (_inWorld) Fx.BodyMotion.Undo();
         }
 
         public override void OnLateUpdate()
@@ -55,6 +66,10 @@ namespace MarcosBodyshop
             Builtin.Flames.LateTick();
             // After the flames, so a car's sound sources find the exhaust the flames were just built at.
             Builtin.NitroSound.Tick();
+            Fx.CameraFeel.LateTick();
+            Fx.ShowRide.LateTick();
+            Fx.BodyMotion.Apply();
+            Builtin.LiftKit.LateTick();
         }
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
@@ -70,6 +85,12 @@ namespace MarcosBodyshop
                 Log.Msg("[Core] world loaded.");
                 return;
             }
+            Fx.ShowRide.End();
+            Fx.Install.Reset();
+            Builtin.Hydraulics.Reset();
+            Builtin.LiftKit.Reset();
+            Builtin.Crowd.Reset();
+            Fx.Sfx.Reset();
             Shop.Marking.WorldLeft();
             Builtin.MarcoGarage.WorldLeft();
             Net.Sync.Reset();

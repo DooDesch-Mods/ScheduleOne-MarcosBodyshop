@@ -61,6 +61,7 @@ body {
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   font-size: 20px;
 }
+.row.move { transition: transform 150ms ease-out, opacity 110ms ease-out; }
 .row:hover { background: var(--row-hover); }
 .row.pick { background: var(--pick-bg); color: var(--pick-ink); }
 .row.locked { color: #6E7480; }
@@ -102,6 +103,8 @@ body {
 .fill { height: 10px; background: #F2F3F5; }
 .gain { height: 10px; background: var(--accent); }
 .loss { height: 10px; background: var(--short); }
+.gain, .loss { transform-origin: left; }
+.grow { transition: transform 260ms ease-out; }
 
 /* Money and the car, top right, large enough to read against a bright sky. The column has a fixed width and its
    lines fill it right-aligned, so the right edge stays 56px inside the screen whatever width the text measures at. */
@@ -110,6 +113,7 @@ body {
   display: flex; flex-direction: column; align-items: stretch;
 }
 .cash { font-size: 46px; font-weight: bold; color: var(--cash); text-align: right; white-space: nowrap; }
+.cash.count { color: #FFFFFF; }
 .vehicle { font-size: 20px; color: var(--ink); letter-spacing: 1px; text-transform: uppercase; text-align: right; white-space: nowrap; }
 
 /* Key hints, bottom right. */
@@ -135,3 +139,10 @@ body {
   font-size: 20px;
 }
 .flash.on { display: flex; }
+
+/* What Marco says, low in the middle like a subtitle. */
+.say { position: absolute; left: 0; right: 0; bottom: 126px; align-items: center; opacity: 0; transition: opacity 180ms ease-out; }
+.say.on { opacity: 1; }
+.bubble { flex-direction: row; align-items: center; gap: 16px; padding: 10px 22px; background: rgba(0, 0, 0, 0.72); }
+.who { font-family: game-hand, "Segoe Print", cursive; font-size: 30px; color: var(--accent); }
+.line { font-size: 23px; color: #FFFFFF; }

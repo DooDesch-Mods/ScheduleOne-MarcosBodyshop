@@ -94,6 +94,24 @@ namespace MarcosBodyshop.Builtin
         /// </summary>
         private const float TuckedUnder = 0.6f, RearGap = 0.05f;
 
+        /// <summary>Where the car's exhausts end, in the world; the rear underside when it has no exhaust emitters.</summary>
+        internal static List<Vector3> Exhausts(LandVehicle lv)
+        {
+            var list = new List<Vector3>();
+            var b = Shop.Session.LocalBox(lv);
+            var fx = lv.GetComponentInChildren<VehicleFX>(true);
+            if (fx != null && fx.exhaustFX != null)
+                foreach (var ps in fx.exhaustFX)
+                {
+                    if (ps == null) continue;
+                    Vector3 local = lv.transform.InverseTransformPoint(ps.transform.position);
+                    if (local.z - b.min.z > TuckedUnder) local.z = b.min.z - RearGap;
+                    list.Add(lv.transform.TransformPoint(local));
+                }
+            if (list.Count == 0) list.Add(lv.transform.TransformPoint(new Vector3(b.center.x + b.extents.x * 0.5f, b.min.y + 0.25f, b.min.z)));
+            return list;
+        }
+
         /// <summary>One flame per exhaust; one at the rear underside when the car has no exhaust emitters.</summary>
         private static List<Transform> Build(LandVehicle lv, int id)
         {

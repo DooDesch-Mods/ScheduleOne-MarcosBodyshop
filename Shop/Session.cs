@@ -10,6 +10,8 @@ using Il2CppScheduleOne.PlayerScripts;
 using Il2CppScheduleOne.State;
 using Il2CppScheduleOne.Vehicles;
 using MarcosBodyshop.Api;
+using MarcosBodyshop.Builtin;
+using MarcosBodyshop.Fx;
 using MarcosBodyshop.Net;
 using MelonLoader;
 using Sideload.Api;
@@ -63,13 +65,30 @@ namespace MarcosBodyshop.Shop
         private static float _nextCash;
         private static bool _refreshWanted;
         private static bool _hooked;
+        /// <summary>Something was bought since the menu opened, so the car gets its show ride on the way out.</summary>
+        private static bool _bought;
+        /// <summary>The ride height changed: once it is in, the car may be too big for where it stands.</summary>
+        private static bool _fitCheck;
+        private static bool _skipShown;
+        private static float _nextClick;
 
         internal static bool IsOpen => _open;
         internal static LandVehicle Vehicle => _open ? _vehicle : null;
         internal static string Garage => _garage;
 
         /// <summary>Sends a key to the page as the keyboard does (console and tests).</summary>
-        internal static void Key(string key) => _surface?.Emit("key", key);
+        internal static void Key(string key) { if (!ShowRide.On) _surface?.Emit("key", key); }
+
+        /// <summary>
+        /// Marco's line at the lower edge of the menu, where the player looks; his own bubble hides behind the list.
+        /// False when no menu is open here.
+        /// </summary>
+        internal static bool Caption(string text)
+        {
+            if (!_open || _surface == null) return false;
+            _surface.Emit("say", text);
+            return true;
+        }
 
         // ---- opening ----------------------------------------------------------------------------------------------
 
@@ -155,6 +174,7 @@ namespace MarcosBodyshop.Shop
             _category = null;
             _previewed = null;
             _busy = false;
+            _bought = _fitCheck = _skipShown = false;
 
             if (bay.ParkAt != null)
             {
@@ -198,12 +218,14 @@ namespace MarcosBodyshop.Shop
                     .OnCall("shop.pick", arg => Safe("pick", () => Pick(arg)))
                     .OnCall("shop.leave", _ => Safe("leave", () => Leave()))
                     .OnCall("shop.buy", arg => Safe("buy", () => Buy(arg)))
+                    .OnCall("shop.tick", kind => { Click(kind); return "ok"; })
                     .OnCall("shop.close", _ => { _closeRequested = true; return "ok"; });
 
             _open = true;
             _closeRequested = false;
             _shownCash = int.MinValue;
             MoveCamera(null, true);
+            CameraFeel.On = true;
             Sounds.MusicOn();
             Core.Log.Msg("[Menu] open: garage '" + garage + "', bay '" + bay.Id + "', " + v.VehicleName + " (net " + vehicleId + "), box " + LocalBox(v).size.ToString("F1") + ".");
             BodyshopApi.RaiseMenu(v, true);
@@ -241,7 +263,21 @@ namespace MarcosBodyshop.Shop
             catch (Exception e) { Core.Log.Error("[Menu] could not register the Escape listener - Escape will not go back: " + e.Message); }
         }
 
-        private static void OnExit() => _surface?.Emit("key", "back");
+        private static void OnExit()
+        {
+            if (ShowRide.On) ShowRide.Skip();
+            else _surface?.Emit("key", "back");
+        }
+
+        /// <summary>The page moved: a click for every step, held back when the player flies through the list.</summary>
+        private static void Click(string kind)
+        {
+            if (Time.unscaledTime < _nextClick) return;
+            _nextClick = Time.unscaledTime + 0.04f;
+            if (kind == "open") Sfx.Ui("ui-open", 0.5f);
+            else if (kind == "back") Sfx.Ui("ui-back", 0.5f);
+            else Sfx.Ui("ui-move", 0.32f, UnityEngine.Random.Range(0.96f, 1.04f));
+        }
 
         // ---- page calls -----------------------------------------------------------------------------------------
 
@@ -268,6 +304,8 @@ namespace MarcosBodyshop.Shop
             if (entryId.Length == 0)
             {
                 // A group row or nothing is highlighted: the vehicle shows what is really on it.
+                Install.Finish(_vehicle);
+                LooksShop.HeadlightsBack(_vehicle);
                 if (_previewed == null) return "ok";
                 EndPreview();
                 MoveCamera(null, false);
@@ -276,7 +314,9 @@ namespace MarcosBodyshop.Shop
             var e = Registry.Entry(c, _vehicle, entryId);
             if (e == null) { Core.Log.Warning("[Menu] pick: no entry '" + entryId + "' in '" + categoryId + "'."); return ""; }
             if (e == _previewed) return "ok";
+            Install.Finish(_vehicle);
             EndPreview();
+            LooksShop.HeadlightsBack(_vehicle);
             _previewed = e;
             _previewedCategory = c.Id;
             try { e.Preview?.Invoke(_vehicle); }
@@ -294,7 +334,9 @@ namespace MarcosBodyshop.Shop
 
         private static void LeaveCategory()
         {
+            Install.Finish(_vehicle);
             EndPreview();
+            LooksShop.HeadlightsBack(_vehicle);
             if (_category == null) return;
             var c = _category;
             _category = null;
@@ -351,7 +393,9 @@ namespace MarcosBodyshop.Shop
             string label = e?.Label ?? entry;
             bool fitted = e == null || !e.Toggle || Prices.Installed(e, v);
             if (_open && _previewed != null && _previewed == e) _previewed = null;
-            Effects.Workshop(v != null ? v.transform.position : Vector3.zero, category, entry);
+            Effects.Cash();
+            _bought |= _open;
+            _fitCheck |= _open && category == RideHeight.Slot;
             if (_open) _surface?.Emit("flash", L10n.T(e != null && e.Toggle ? (fitted ? "{0} fitted." : "{0} removed.") : "{0} installed.", label) + (amount > 0 ? " -$" + amount.ToString("N0", CultureInfo.InvariantCulture) : ""));
             _refreshWanted = true;
             if (v != null) BodyshopApi.RaisePurchased(v, category, entry);
@@ -517,6 +561,24 @@ namespace MarcosBodyshop.Shop
             return CameraShot.Around(v, eye, b.center, 60f);
         }
 
+        /// <summary>
+        /// The box of the body itself: <see cref="LocalBox"/> within the box the game parks the vehicle by. A collider
+        /// mesh that sits turned in its object makes the first one too large on some cars.
+        /// </summary>
+        internal static Bounds BodyBox(LandVehicle v)
+        {
+            var b = LocalBox(v);
+            var bc = v.boundingBox;
+            if (bc == null) return b;
+            var acc = new Box();
+            acc.Add(v.transform, bc.transform, new Bounds(bc.center, bc.size));
+            if (!acc.Any) return b;
+            Vector3 lo = Vector3.Max(b.min, acc.B.min), hi = Vector3.Min(b.max, acc.B.max);
+            if (hi.x - lo.x < 0.5f || hi.y - lo.y < 0.4f || hi.z - lo.z < 0.8f) return b;
+            b.SetMinMax(lo, hi);
+            return b;
+        }
+
         /// <summary>World box of the vehicle, around <see cref="LocalBox"/>.</summary>
         internal static Bounds Bounds(LandVehicle v)
         {
@@ -614,12 +676,30 @@ namespace MarcosBodyshop.Shop
         internal static void Tick()
         {
             if (!_open) return;
-            Cutaway.Tick();
-            if (_closeRequested) { Close("the player left the menu"); return; }
             if (_vehicle == null || ShopNet.VehicleById(_vehicleId) == null) { Close("the vehicle is gone"); return; }
-
             var kb = Keyboard.current;
-            if (kb != null)
+            if (ShowRide.On)
+            {
+                bool click = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+                if (click || (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame))) ShowRide.Skip();
+                if (!ShowRide.Tick()) Close("the show ride is over");
+                return;
+            }
+            Cutaway.Tick();
+            if (_closeRequested)
+            {
+                _closeRequested = false;
+                if (!_bought || !Show()) Close("the player left the menu");
+                return;
+            }
+
+            bool working = Install.Running(_vehicle);
+            if (working != _skipShown) { _skipShown = working; _surface?.Emit("work", working ? "1" : "0"); }
+            if (_fitCheck && !working) { _fitCheck = false; MoveOut(); }
+            // While a part goes in, the buy keys skip to the end of it.
+            if (working && kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame))
+                Install.Finish(_vehicle);
+            else if (kb != null)
             {
                 // W and S browse like the arrows, Space and D buy like Enter, A goes back like Escape (GTA style). Keys by
                 // position: physical W/A/S/D on every layout.
@@ -639,6 +719,51 @@ namespace MarcosBodyshop.Shop
             }
         }
 
+        /// <summary>The way out after a purchase: the page goes, the car gets its moment. False when it cannot run.</summary>
+        private static bool Show()
+        {
+            try
+            {
+                LeaveCategory();
+                Cutaway.Clear();
+                _surface?.Emit("ride", "");
+                var b = Bounds(_vehicle);
+                bool roof = false;
+                foreach (var hit in Physics.RaycastAll(b.center, Vector3.up, 12f, ~0, QueryTriggerInteraction.Ignore))
+                    if (hit.collider != null && !hit.collider.transform.IsChildOf(_vehicle.transform)) { roof = true; break; }
+                PlayerSingleton<PlayerCamera>.Instance.OverrideFOV(62f, 0f);
+                ShowRide.Begin(_vehicle, roof, _garage == BodyshopApi.MarcoGarage);
+                return true;
+            }
+            catch (Exception e) { Core.Log.Error("[Menu] the show ride failed - the menu just closes: " + e); return false; }
+        }
+
+        /// <summary>A car that outgrew Marco's hall is taken to the yard, and the menu goes on there.</summary>
+        private static void MoveOut()
+        {
+            if (_garage != BodyshopApi.MarcoGarage || !MarcoGarage.TooBigInside(_vehicle)) return;
+            MelonCoroutines.Start(MoveOutRoutine(_vehicle));
+        }
+
+        private static IEnumerator MoveOutRoutine(LandVehicle v)
+        {
+            Effects.FadeOut(0.3f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            try
+            {
+                if (_open && _vehicle == v && v != null)
+                {
+                    Install.Finish(v);
+                    v.AlignTo(MarcoGarage.YardParkAt(v), EParkingAlignment.RearToKerb, true);
+                    Physics.SyncTransforms();
+                    MoveCamera(_previewed, true);
+                    Core.Log.Msg("[Menu] " + v.VehicleName + " is too big for the hall now - the menu goes on in the yard.");
+                }
+            }
+            catch (Exception e) { Core.Log.Error("[Menu] taking the car to the yard failed - it stays in the hall: " + e); }
+            Effects.FadeIn(0.3f);
+        }
+
         // ---- closing --------------------------------------------------------------------------------------------
 
         internal static void Close(string why)
@@ -646,7 +771,8 @@ namespace MarcosBodyshop.Shop
             bool was = _open;
             var v = _vehicle;
             string garage = _garage;
-            if (was) { LeaveCategory(); Sounds.MusicOff(); }
+            if (was) { LeaveCategory(); ShowRide.End(); Sounds.MusicOff(); }
+            CameraFeel.Stop();
             Cutaway.Clear();
             _open = false;
             _closeRequested = false;
