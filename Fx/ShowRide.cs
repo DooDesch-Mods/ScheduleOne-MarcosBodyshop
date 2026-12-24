@@ -23,7 +23,7 @@ namespace MarcosBodyshop.Fx
         private static LandVehicle _v;
         private static bool _on, _dark, _marco;
         private static float _start, _end;
-        private static bool _spotOn, _lampsOn, _revved;
+        private static bool _spotOn, _lampsOn, _started, _revved;
         private static int _stage;
         private static bool? _lampsWere;
         private static float _reflections;
@@ -36,7 +36,7 @@ namespace MarcosBodyshop.Fx
         private static Material _beam;
         private static Mesh _cone;
         private static Voice[] _engine;
-        private static Voice _hum;
+        private static Voice _hum, _starter;
         private static bool _backOn;
         private static readonly float[] _radius = new float[Samples];
         private static float _from, _to, _height;
@@ -52,7 +52,7 @@ namespace MarcosBodyshop.Fx
             _dark = indoors;
             _start = Time.unscaledTime;
             _end = _start + Length;
-            _spotOn = _lampsOn = _revved = _backOn = false;
+            _spotOn = _lampsOn = _started = _revved = _backOn = false;
             _stage = Builtin.PerformanceShop.EngineStage(v);
             Plan(v);
             if (_dark) Darken(v);
@@ -101,6 +101,7 @@ namespace MarcosBodyshop.Fx
                     Cues.Play("relay", nose);
                     _hum = Cues.Play("ballast", nose, 0.7f, 1f, 0.6f);
                 }
+                if (!_started && t >= 1.9f - Cues.Catch) { _started = true; _starter = Cues.Starter(_v); }
                 if (!_revved && t >= 1.9f) { _revved = true; _engine = Cues.Rev(_v, RevTop, Mathf.Max(1, _stage)); }
                 var pose = BodyMotion.Hold(_v);
                 float r = _revved ? Cues.Revs((t - 1.9f) / 2.4f) : 0f;
@@ -370,6 +371,8 @@ namespace MarcosBodyshop.Fx
             _lampsWere = null;
             Quiet(0.15f);
             Cues.Stop(_hum);
+            Cues.Stop(_starter);
+            _starter = null;
             _hum = null;
             foreach (var x in _lamps) if (x.l != null) x.l.intensity = x.intensity;
             foreach (var x in _suns) if (x.l != null) x.l.intensity = x.intensity;

@@ -21,8 +21,8 @@ LINE = re.compile(r"^\[(\d+):(\d+):(\d+)\.(\d+)\].*?\[Cue\] (\S+) x[\d.]+ (in th
 # category, entry, seconds to wait, and the cues that have to come: name -> earliest and latest second after the first cue
 EFFECTS = (
     ("paint", "factory_red", 4, {"spray": (0, 0.1), "spray-end": (1.4, 2.4), "gloss": (1.5, 2.6)}),
-    ("engine", "engine_3", 4, {"hit": (0, 1.2), "growl": (0.8, 1.6), "scream": (0.8, 1.6), "pop": (1.6, 2.6)}),
-    ("turbo", "turbo", 4, {"spool": (0.8, 1.6), "blowoff": (1.6, 2.6)}),
+    ("engine", "engine_3", 4, {"hit": (0, 1.2), "starter": (0.7, 1.0), "growl": (1.5, 1.8), "scream": (1.5, 1.8), "pop": (2.4, 3.0)}),
+    ("turbo", "turbo", 4, {"starter": (0.7, 1.0), "spool": (1.5, 1.8), "blowoff": (2.4, 2.8)}),
     ("tyres", "bodyshop_tyres_grip", 4, {"jack-up": (0, 0.1), "hit": (0.3, 1.5), "land": (1.4, 2.6)}),
     ("brakes", "brakes_1", 4, {"jack-up": (0, 0.1), "hit": (0.3, 1.5), "brake": (0.8, 1.6), "land": (1.4, 2.6)}),
     ("stance", "bodyshop_stance_monster", 4, {"stretch": (0.8, 1.3), "land": (1.4, 2.6), "land-heavy": (1.4, 2.6)}),

@@ -285,6 +285,38 @@ namespace MarcosBodyshop.Fx
             catch (Exception e) { Core.Log.Warning("[Sound] revving " + v.VehicleName + " failed: " + e.Message); return null; }
         }
 
+        /// <summary>Seconds from the first turn of the starter until the engine has caught and can rev.</summary>
+        internal const float Catch = 0.8f;
+
+        /// <summary>The recording the game plays when somebody starts this car, or null for a car without one.</summary>
+        private static AudioClip StartClip(LandVehicle v)
+        {
+            try
+            {
+                var vs = v.GetComponentInChildren<VehicleSound>(true);
+                return vs != null && vs.EngineStartSource != null ? vs.EngineStartSource.Clip : null;
+            }
+            catch (Exception e) { Core.Log.Warning("[Sound] looking up the starter of " + v.VehicleName + " failed: " + e.Message); return null; }
+        }
+
+        internal static bool HasStarter(LandVehicle v) => StartClip(v) != null;
+
+        /// <summary>Turns the car's starter; null for a car without the sound, which then revs straight away.</summary>
+        internal static Voice Starter(LandVehicle v)
+        {
+            var clip = StartClip(v);
+            if (clip == null) { Core.Log.Msg("[Sound] " + v.VehicleName + " has no start sound - it revs without one."); return null; }
+            Vector3 at = v.transform.TransformPoint(new Vector3(0f, 0.6f, 1.2f));
+            var voice = new Voice();
+            bool roof = Roofed(at);
+            Start(voice, clip, at, new Layer { Volume = 1f, Out = 0.2f, Near = Near }, 0f, 1f, 1f, clip.length, false, roof);
+            Sounds.Duck(0.35f);
+#if DEBUG
+            Core.Log.Msg("[Cue] starter x1.00" + (roof ? " in the hall" : " outside") + " t " + Time.unscaledTime.ToString("F3", CultureInfo.InvariantCulture));
+#endif
+            return voice;
+        }
+
         /// <summary>Fades a sound out quickly; safe for one that is over.</summary>
         internal static void Stop(Voice voice, float fade = CutFade)
         {

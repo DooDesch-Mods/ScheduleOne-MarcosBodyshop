@@ -178,6 +178,19 @@ namespace MarcosBodyshop.Fx
             return voices;
         }
 
+        /// <summary>The starter turns; the engine can rev <see cref="Cues.Catch"/> seconds later.</summary>
+        private static void Starting(Job j)
+        {
+            var voice = Cues.Starter(j.V);
+            if (voice == null) return;
+            j.Undo.Add(() =>
+            {
+                if (!j.Cut) return;
+                Cues.Stop(voice);
+                Core.Log.Msg("[Fx] the starter goes quiet with the effect.");
+            });
+        }
+
         /// <summary>The number at the end of an entry's id, 0 without one.</summary>
         private static int Stage(string entry)
         {
@@ -306,8 +319,11 @@ namespace MarcosBodyshop.Fx
             int popped = 0;
             float[] hits = stock ? new[] { 0.12f, 0.55f } : new[] { 0.12f, 0.50f, 0.88f };
             int next = 0;
-            bool revved = false, puffed = false;
-            float end = stock ? 1.3f : 2.75f;
+            bool started = false, revved = false, puffed = false;
+            // The starter turns right after the last blow of the wrench, and the engine revs once it has caught.
+            bool starter = !stock && Cues.HasStarter(j.V);
+            float turn = 0.95f, late = starter ? turn + Cues.Catch - 1.2f : 0f;
+            float end = stock ? 1.3f : 2.75f + late;
             for (float t = 0f; t < end; t += Time.deltaTime)
             {
                 if (next < hits.Length && t >= hits[next])
@@ -321,27 +337,28 @@ namespace MarcosBodyshop.Fx
                     next++;
                 }
                 float shake = 0f;
-                if (!stock && Once(ref revved, t >= 1.2f))
+                if (starter && Once(ref started, t >= turn)) Starting(j);
+                if (!stock && Once(ref revved, t >= 1.2f + late))
                 {
                     engine = Revving(j, top, category == "engine" ? stage : 1);
                     if (category == "turbo") Sound(j, "spool", j.At(0f, 0f, 1f));
                 }
                 if (revved)
                 {
-                    float r = Cues.Revs((t - 1.2f) / 1.5f);
+                    float r = Cues.Revs((t - 1.2f - late) / 1.5f);
                     Cues.Rev(engine, r, top);
                     shake = r;
-                    while (popped < pops.Length && t >= pops[popped]) { Sound(j, "pop", Flames.Exhausts(j.V)[0], 1f - popped * 0.2f); popped++; }
+                    while (popped < pops.Length && t >= pops[popped] + late) { Sound(j, "pop", Flames.Exhausts(j.V)[0], 1f - popped * 0.2f); popped++; }
                     // An engine that revs twists the body against its mounts.
                     j.Pose.Roll = roll.Step(Time.deltaTime) + r * 1.1f + Mathf.Sin(t * 92f) * 0.22f * r;
                     if (j.Mine) CameraFeel.Tremble(r * 0.22f);
-                    if (Once(ref puffed, t >= 2.12f))
+                    if (Once(ref puffed, t >= 2.12f + late))
                     {
                         foreach (var e in Flames.Exhausts(j.V)) Puffs.Play("AirHiss", e, -j.V.transform.forward, 1.5f, new Color(0.45f, 0.45f, 0.48f, 1.4f), 2.2f);
                         if (category == "turbo") Sound(j, "blowoff", j.At(0f, 0f, 1f));
                     }
                 }
-                else j.Pose.Roll = roll.Step(Time.deltaTime);
+                else j.Pose.Roll = roll.Step(Time.deltaTime) + (started ? Mathf.Sin(t * 46f) * 0.12f : 0f);
                 j.Pose.Pitch = pitch.Step(Time.deltaTime) + shake * 0.35f;
                 j.Pose.Up = up.Step(Time.deltaTime);
                 yield return null;
@@ -502,6 +519,11 @@ namespace MarcosBodyshop.Fx
             Color c = new Color(0.9f, 0.9f, 0.92f);
             string hex = ChassisApi.ShownTuning(j.V, "smoke");
             if (!string.IsNullOrEmpty(hex) && ColorUtility.TryParseHtmlString("#" + hex, out Color own)) c = own;
+            if (Cues.HasStarter(j.V))
+            {
+                Starting(j);
+                for (float t = 0f; t < Cues.Catch; t += Time.deltaTime) { j.Pose.Roll = Mathf.Sin(t * 46f) * 0.12f; yield return null; }
+            }
             var rear = Rear(j);
             var made = new List<GameObject>();
             foreach (var at in rear) { var g = Puffs.Play("SprayMist", at, j.Way(0f, 0.45f, -1f), 0f, c, 1.7f); if (g != null) { made.Add(g); j.Undo.Add(() => Puffs.Stop(g, 2.2f)); } }

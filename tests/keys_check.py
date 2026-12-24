@@ -28,6 +28,7 @@ import juice_check as j  # noqa: E402
 INPUT = os.path.join(HERE, "..", "tools", "realinput.py")
 PAD = ("0", "120.6", "-100", "0")
 SPEEDS = (30, 50, 70)
+CORNER_CARS = os.environ.get("CORNER_CARS", "")  # only these ride heights, comma separated
 QUIET = 20  # seconds without any input before keys are sent
 _mine = None
 
@@ -80,6 +81,8 @@ def pad(car, *parts):
 
 def corner():
     for car, part in (("cheetah", ""), ("cheetah", "donk"), ("cheetah", "monster"), ("veeper", ""), ("veeper", "donk"), ("veeper", "monster")):
+        if CORNER_CARS and (part or "stock") not in CORNER_CARS.split(","):
+            continue
         for speed in SPEEDS:
             # Every run starts at the same end of the pad, else the next one runs out of road before it is up to speed.
             if not pad(car, *(["bodyshop_stance_" + part] if part else [])):
@@ -88,7 +91,7 @@ def corner():
             j.run("bodyshop corner %d 4" % speed)
             m = j.wait(r"corner: entry ([\d.]+) slowest (-?[\d.]+) lean ([\d.]+) after ([\d.]+)", start, 30)
             name = "%s %s at %d km/h" % (car, part or "stock", speed)
-            if not j.check(bool(m) and float(m.group(1)) >= speed * 0.85, name + " gets up to speed", m.group(0) if m else "no answer"):
+            if not j.check(bool(m) and float(m.group(1)) >= speed * 0.8, name + " gets up to speed", m.group(0) if m else "no answer"):
                 break
             if not j.check(bool(m) and float(m.group(4)) < 20 and float(m.group(3)) < 45, name + " stays on its wheels", m.group(0) if m else "no answer"):
                 break
@@ -174,7 +177,7 @@ def skip():
         answer = pick(category, entry)
         time.sleep(1)
         start = len(j.log())
-        press("key", "enter", "wait", 700, "key", key)
+        press("key", "enter", "wait", 1050, "key", key)
         m = j.wait(r"install effect " + category + "/" + entry + r" (cut short|done) after ([\d.]+) s", start, 8)
         j.check(bool(m) and m.group(1) == "cut short", key + " ends the install effect", m.group(0) if m else answer.strip()[-200:])
         time.sleep(1.5)

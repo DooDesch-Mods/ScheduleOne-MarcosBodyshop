@@ -61,7 +61,7 @@ namespace MarcosBodyshop.Builtin
             ["slammed"] = "As low as it goes. Best in corners, worst on kerbs.",
             ["offroad"] = "Chunky tyres and room for kerbs.",
             ["donk"] = "Giant rims. Leans in corners.",
-            ["monster"] = "Oversized tyres, drives over kerbs. Tips over in fast corners.",
+            ["monster"] = "Oversized tyres, drives over kerbs.",
         };
 
         internal static string TextOf(string id)
