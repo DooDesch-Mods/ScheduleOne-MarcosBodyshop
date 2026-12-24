@@ -7,7 +7,7 @@
 > - **Chassis:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/2918) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-Chassis/releases/latest)
 > - **Sideload:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/2360) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-Sideload/releases/latest)
 
-![Version](https://img.shields.io/badge/version-1.4.1-blue)
+![Version](https://img.shields.io/badge/version-1.5.0-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
 ![Status](https://img.shields.io/badge/status-beta-yellow)
@@ -33,8 +33,15 @@ over the car, the camera moves to the part you look at, and the car shows each c
   acceleration, braking and handling.
 - **Nitro** - hold Left Ctrl for a boost with a nitrous rush and blue flames at the exhaust. The stamina bar shows
   the tank, which refills by itself in 90 seconds.
+- **Ride Height** - Low, Slammed, Off-Road, Donk on giant rims or a Monster Truck. Low cars corner better, high ones
+  roll over kerbs.
+- **Hydraulics** - three stages, each hops higher. Tap X to hop. Hold X and use W/A/S/D to lift the front, a side or
+  the rear, Space to jump. Works while the car stands or rolls slowly.
 - **Turbo**, and **Drift Tyres** or **Grip Tyres**.
 - **Trunk** - three tiers with 5, 10 or 15 more trunk slots (up to 20), with spare tyres, a stack of boxes or a moving load strapped to the roof. A free switch per car hides the load and keeps the slots.
+
+Every part goes in live on the car: spray mist and a wave of colour, sparks and an impact wrench, wheels up and down,
+a flash of the new lights. Space skips it. When you leave after buying something, Marco shows off the car.
 
 Parts are paid from your bank balance, like Marco's respray. Stock is always free. A part you replace is not
 refunded.
@@ -46,12 +53,13 @@ Browse with W/S or the arrow keys, buy with Space or Enter, or use the mouse. Es
 ## Settings
 
 Every price is in `UserData/MelonPreferences.cfg` under `[MarcosBodyshop]`, one `Price_<id>` line per item.
-Nitro has `NitroKey`, `NitroBoost`, `NitroSeconds` and `NitroRechargeSeconds` there.
+Hydraulics have `HydraulicsKey`. Nitro has `NitroKey`, `NitroBoost`, `NitroSeconds` and `NitroRechargeSeconds` there.
 
 ## Multiplayer
 
 Everyone needs the mod. Every player can tune any car at Marco's, not only the host, and pays from their own
 bank balance. One player at a time uses the garage. Every player sees the result.
+The live installs, ride heights and hydraulics of 1.5.0 have not been tested in co-op yet.
 
 ## For mod authors
 
@@ -77,6 +85,8 @@ The tuning is saved by Chassis and stays on the cars without this mod.
 
 ## Screenshots
 
+![Ride heights](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/ride-height.jpg)
+![A van as a Monster Truck](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/monster-truck.jpg)
 ![Paint](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/paint.jpg)
 ![The RV on Marco's lot](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/main/docs/img/rv.jpg)
 
@@ -84,7 +94,7 @@ The tuning is saved by Chassis and stays on the cars without this mod.
 
 - [MelonLoader](https://melonwiki.xyz/) 0.7.3 or newer
 - [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.1 or newer
-- [Chassis](https://thunderstore.io/c/schedule-i/p/DooDesch/Chassis/) 1.15.1 or newer
+- [Chassis](https://thunderstore.io/c/schedule-i/p/DooDesch/Chassis/) 1.16.0 or newer
 - [Sideload](https://thunderstore.io/c/schedule-i/p/DooDesch/Sideload/) 1.37.0 or newer
 
 ## Community
