@@ -731,7 +731,7 @@ namespace MarcosBodyshop.Shop
                 bool roof = false;
                 foreach (var hit in Physics.RaycastAll(b.center, Vector3.up, 12f, ~0, QueryTriggerInteraction.Ignore))
                     if (hit.collider != null && !hit.collider.transform.IsChildOf(_vehicle.transform)) { roof = true; break; }
-                PlayerSingleton<PlayerCamera>.Instance.OverrideFOV(62f, 0f);
+                PlayerSingleton<PlayerCamera>.Instance.OverrideFOV(ShowRide.Fov, 0f);
                 ShowRide.Begin(_vehicle, roof, _garage == BodyshopApi.MarcoGarage);
                 return true;
             }

@@ -56,7 +56,7 @@ namespace MarcosBodyshop.Fx
             Sounds.Swell(true);
             Sfx.Play("clunk", v.transform.position, 0.8f, 0.85f);
             if (marco) MarcoLines.Say("show", 3.4f);
-            Core.Log.Msg("[Show] " + v.VehicleName + ", " + (_dark ? "hall dark" : "yard, no darkening") + ", from " + _from.ToString("F0") + " to " + _to.ToString("F0") + " deg, " + _lamps.Count + " lamp(s) dimmed.");
+            Core.Log.Msg("[Show] " + v.VehicleName + ", " + (_dark ? "hall dark" : "yard, no darkening") + ", from " + _from.ToString("F0") + " to " + _to.ToString("F0") + " deg, " + Mathf.Min(_radius).ToString("F1") + " to " + Mathf.Max(_radius).ToString("F1") + " m away, " + _lamps.Count + " lamp(s) dimmed.");
         }
 
         /// <summary>The next key ends it.</summary>
@@ -216,33 +216,43 @@ namespace MarcosBodyshop.Fx
         {
             var box = Session.BodyBox(v);
             Vector3 ext = Vector3.Scale(box.extents, v.transform.lossyScale);
-            float want = Mathf.Max(ext.x, ext.z) + 2.3f;
             _height = -ext.y * 0.35f;
-            var ok = new bool[Samples];
+            var free = new float[Samples];
             Vector3 mid = v.transform.TransformPoint(box.center);
             for (int i = 0; i < Samples; i++)
             {
                 Vector3 d = Way(v, i * 360f / Samples);
-                float need = Edge(ext, i * 360f / Samples) + 0.95f;
-                float free = want + 0.35f;
-                foreach (var hit in Physics.SphereCastAll(mid + Vector3.up * (_height + 0.15f), 0.22f, d, want + 0.35f, ~0, QueryTriggerInteraction.Ignore))
+                float reach = Want(ext, i * 360f / Samples) + 0.35f;
+                free[i] = reach;
+                foreach (var hit in Physics.SphereCastAll(mid + Vector3.up * (_height + 0.15f), 0.22f, d, reach, ~0, QueryTriggerInteraction.Ignore))
                 {
                     if (hit.collider == null || hit.collider.transform.IsChildOf(v.transform)) continue;
                     if (Player.Local != null && hit.collider.transform.IsChildOf(Player.Local.transform)) continue;
                     if (hit.distance <= 0f) continue;
-                    free = Mathf.Min(free, hit.distance);
+                    free[i] = Mathf.Min(free[i], hit.distance);
                 }
-                _radius[i] = Mathf.Max(need, Mathf.Min(want, free - 0.3f));
-                ok[i] = free - 0.3f >= need;
+                free[i] -= 0.3f;
             }
-            Smooth();
+            // The whole car in the picture where there is room for a good way round, otherwise as much of it as the walls allow.
+            var ok = new bool[Samples];
             int best = 0, at = Samples - 6;
-            for (int i = 0; i < Samples; i++)
+            float share = 1f;
+            foreach (float s in Shares)
             {
-                int n = 0;
-                while (n < Samples && ok[(i + n) % Samples]) n++;
-                if (n > best) { best = n; at = i; }
+                share = s;
+                best = 0;
+                for (int i = 0; i < Samples; i++) ok[i] = free[i] >= Need(ext, i * 360f / Samples, share);
+                for (int i = 0; i < Samples; i++)
+                {
+                    int n = 0;
+                    while (n < Samples && ok[(i + n) % Samples]) n++;
+                    if (n > best) { best = n; at = i; }
+                }
+                if ((best - 1) * 360f / Samples >= GoodArc) break;
             }
+            for (int i = 0; i < Samples; i++) _radius[i] = Mathf.Max(Need(ext, i * 360f / Samples, share), Mathf.Min(Want(ext, i * 360f / Samples), free[i]));
+            Smooth();
+            for (int i = 0; i < Samples; i++) if (ok[i]) _radius[i] = Mathf.Clamp(_radius[i], Need(ext, i * 360f / Samples, share), free[i]);
             float step = 360f / Samples;
             if (best < 5)
             {
@@ -263,6 +273,28 @@ namespace MarcosBodyshop.Fx
             // It ends at the front of the car rather than behind it.
             if (Mathf.Cos(_from * Mathf.Deg2Rad) > Mathf.Cos(_to * Mathf.Deg2Rad)) (_from, _to) = (_to, _from);
         }
+
+        /// <summary>How much of the car's outline has to fit into the picture, tried in this order.</summary>
+        private static readonly float[] Shares = { 1f, 0.75f, 0f };
+        private const float GoodArc = 130f;
+        /// <summary>Field of view of the ride, up and down.</summary>
+        internal const float Fov = 62f;
+
+        /// <summary>The nearest the camera may stand in a direction: clear of the body, and far enough for a share of the outline.</summary>
+        private static float Need(Vector3 ext, float angle, float share)
+        {
+            float clear = Edge(ext, angle) + 0.95f;
+            if (share <= 0f) return clear;
+            float s = Mathf.Abs(Mathf.Sin(angle * Mathf.Deg2Rad)), c = Mathf.Abs(Mathf.Cos(angle * Mathf.Deg2Rad));
+            float up = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad), wide = up * Screen.width / Mathf.Max(1, Screen.height);
+            // Seen from there: the outline's half width, and how far its near side stands out towards the camera.
+            float half = c * ext.x + s * ext.z, near = Edge(ext, angle);
+            // The camera sits below the middle, so more of the height is above it.
+            return Mathf.Max(clear, near + share * Mathf.Max(half * 1.05f / wide, ext.y * 1.25f / up));
+        }
+
+        /// <summary>Where the camera likes to stand with nothing in the way.</summary>
+        private static float Want(Vector3 ext, float angle) => Mathf.Max(Mathf.Max(ext.x, ext.z) + 2.3f, Need(ext, angle, 1f) + 0.3f);
 
         private static float Edge(Vector3 ext, float angle)
         {

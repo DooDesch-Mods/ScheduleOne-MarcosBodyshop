@@ -20,6 +20,9 @@ namespace MarcosBodyshop.Debug
     /// <item><c>bodyshop fx</c> - running install effects and people watching.</item>
     /// <item><c>bodyshop fx category entry</c> - only the effect of a purchase on the nearest car, without buying.</item>
     /// <item><c>bodyshop hall [height]</c> - the tallest car that goes into the hall; no number is the real door. Also forgets removed cars.</item>
+    /// <item><c>bodyshop pad</c> - a flat 300 m square high above the map to drive on; its middle is (0, 120, 0).</item>
+    /// <item><c>bodyshop corner [km/h] [seconds]</c> - from inside: speed up, then full lock at that speed; reports the lean.</item>
+    /// <item><c>bodyshop roll [km/h]</c> - from inside: roll off at the next real key, or after 4 s; reports the way made in 1.2 s.</item>
     /// <item><c>bodyshop skip</c> - ends the running install effect or show ride, as Space does.</item>
     /// </list>
     /// </summary>
@@ -55,12 +58,73 @@ namespace MarcosBodyshop.Debug
                     if (seen != null) for (int i = seen.Count - 1; i >= 0; i--) if (seen[i] == null) seen.RemoveAt(i);
                     Say("hall: cars up to " + F(MarcoGarage.HallHeight) + " m go inside");
                     return true;
+                case "pad": Say("pad: " + Pad()); return true;
+                case "corner": MelonCoroutines.Start(Corner(Number(p, 2, 45f), Number(p, 3, 4f))); return true;
+                case "roll": MelonCoroutines.Start(Roll(Number(p, 2, 9f))); return true;
                 case "skip":
                     if (ShowRide.On) ShowRide.Skip(); else Install.Finish(Near());
                     Say("skipped");
                     return true;
                 default: return false;
             }
+        }
+
+        private static float Number(string[] p, int i, float other) =>
+            p.Length > i && float.TryParse(p[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float f) ? f : other;
+
+        private static GameObject _pad;
+
+        private static string Pad()
+        {
+            if (_pad == null)
+            {
+                _pad = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                _pad.name = "bodyshop_pad";
+                _pad.transform.position = new Vector3(0f, 119.5f, 0f);
+                _pad.transform.localScale = new Vector3(300f, 1f, 300f);
+            }
+            return "top at 120, 300 x 300 m";
+        }
+
+        private static IEnumerator Corner(float speed, float seconds)
+        {
+            var v = Nitro.Driven();
+            if (v == null) { Say("corner: not driving"); yield break; }
+            float t = 0f;
+            for (; t < 15f && v != null && v.Speed_Kmh < speed; t += Time.deltaTime)
+            {
+                Il2CppScheduleOne.Console.SubmitCommand("chassis drive 1 0 0.5");
+                for (float w = 0f; w < 0.1f; w += Time.deltaTime) yield return null;
+                t += 0.1f;
+            }
+            if (v == null) { Say("corner: the car is gone"); yield break; }
+            float entry = v.Speed_Kmh, lean = 0f, low = entry;
+            string c = "chassis drive 0.5 1 " + F(seconds);
+            Il2CppScheduleOne.Console.SubmitCommand(c);
+            for (t = 0f; t < seconds && v != null; t += Time.deltaTime)
+            {
+                lean = Mathf.Max(lean, Vector3.Angle(v.transform.up, Vector3.up));
+                low = Mathf.Min(low, v.Speed_Kmh);
+                yield return null;
+            }
+            for (t = 0f; t < 2.5f && v != null; t += Time.deltaTime) { lean = Mathf.Max(lean, Vector3.Angle(v.transform.up, Vector3.up)); yield return null; }
+            if (v == null) { Say("corner: the car is gone"); yield break; }
+            Say("corner: entry " + F(entry) + " slowest " + F(low) + " lean " + F(lean) + " after " + F(Vector3.Angle(v.transform.up, Vector3.up)) + " y " + F(v.transform.position.y));
+        }
+
+        private static IEnumerator Roll(float speed)
+        {
+            var v = Nitro.Driven();
+            if (v == null || v.Rb == null) { Say("roll: not driving"); yield break; }
+            float t = 0f;
+            for (; t < 4f && !Input.anyKey; t += Time.deltaTime) yield return null;
+            bool key = t < 4f;
+            v.Rb.velocity = v.transform.forward * (speed / 3.6f);
+            Vector3 from = v.transform.position;
+            for (t = 0f; t < 1.2f && v != null; t += Time.deltaTime) yield return null;
+            if (v == null) { Say("roll: the car is gone"); yield break; }
+            var d = v.transform.position - from;
+            Say("roll: key " + key + " way " + F(new Vector2(d.x, d.z).magnitude));
         }
 
         private static LandVehicle Near()
@@ -135,17 +199,18 @@ namespace MarcosBodyshop.Debug
         {
             if (v == null) { Say("hydro watch: no car near"); yield break; }
             Vector3 from = v.transform.position;
-            float low = 0f, high = 0f, pitch = 0f, roll = 0f, far = 0f;
+            float low = 0f, high = 0f, pitch = 0f, roll = 0f, far = 0f, top = 0f;
             for (float t = 0f; t < seconds && v != null; t += Time.deltaTime)
             {
                 var d = v.transform.position - from;
                 low = Mathf.Min(low, d.y); high = Mathf.Max(high, d.y);
                 far = Mathf.Max(far, new Vector2(d.x, d.z).magnitude);
+                top = Mathf.Max(top, Mathf.Abs(v.Speed_Kmh));
                 pitch = Mathf.Max(pitch, Mathf.Abs(Mathf.DeltaAngle(0f, v.transform.eulerAngles.x)));
                 roll = Mathf.Max(roll, Mathf.Abs(Mathf.DeltaAngle(0f, v.transform.eulerAngles.z)));
                 yield return null;
             }
-            Say("hydro watch: up " + F(high) + " down " + F(low) + " pitch " + F(pitch) + " roll " + F(roll) + " moved " + F(far) + "; " + Crowd.Describe());
+            Say("hydro watch: up " + F(high) + " down " + F(low) + " pitch " + F(pitch) + " roll " + F(roll) + " moved " + F(far) + " top " + F(top) + "; " + Crowd.Describe());
         }
     }
 }
