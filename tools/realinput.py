@@ -2,7 +2,7 @@
 
 Brings the window of the given process to the front, plays a list of steps through SendInput, then hands the
 foreground back to the window that had it. Every step is printed with its result, so a step that did nothing is
-visible in the output.
+visible in the output. Keys and clicks stop as soon as another window comes to the front.
 
     python -I realinput.py <pid> move 0.15 0.30   wait 300   click   key down   key enter   key esc
 
@@ -10,7 +10,9 @@ Steps:
     move fx fy    pointer to a fraction of the client area (0..1, from the top left)
     click         left button down and up where the pointer is
     rclick        right button down and up
-    key NAME      up, down, left, right, enter, esc
+    key NAME      up, down, left, right, enter, esc, space, x, w, a, s, d
+    down NAME     press and hold; every key still held at the end is let go
+    up NAME       let go
     wait MS       sleep that many milliseconds
 """
 import ctypes
@@ -29,7 +31,9 @@ MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP = 0x8, 0x10
 
 # Scan codes; the arrows are extended keys.
 KEYS = {"up": (0x48, True), "down": (0x50, True), "left": (0x4B, True), "right": (0x4D, True),
-        "enter": (0x1C, False), "esc": (0x01, False)}
+        "enter": (0x1C, False), "esc": (0x01, False),
+        "space": (0x39, False), "x": (0x2D, False), "w": (0x11, False), "a": (0x1E, False), "s": (0x1F, False),
+        "d": (0x20, False)}
 
 
 class MOUSEINPUT(ctypes.Structure):
@@ -122,12 +126,15 @@ def main(argv):
     print("game window is in front")
 
     steps = argv[1:]
+    held = []
     i = 0
     try:
         while i < len(steps):
             s = steps[i]
             if s != "wait" and user32.GetForegroundWindow() != hwnd:
-                print(f"step {i} '{s}': the game window lost the foreground - this step and later ones would miss it")
+                print(f"step {i} '{s}': the game window lost the foreground - stopping")
+                previous = None  # somebody chose another window, which stays in front
+                return 1
             if s == "move":
                 fx, fy = float(steps[i + 1]), float(steps[i + 2])
                 x, y = origin.x + int(fx * w), origin.y + int(fy * h)
@@ -148,14 +155,25 @@ def main(argv):
                 up_ok = send(key(scan, ext, True))
                 print(f"key {name}: {'ok' if down_ok and up_ok else 'FAILED'}")
                 i += 2
+            elif s in ("down", "up"):
+                name = steps[i + 1]
+                scan, ext = KEYS[name]
+                ok = send(key(scan, ext, s == "up"))
+                held.append(name) if s == "down" else held.remove(name)
+                print(f"{s} {name}: {'ok' if ok else 'FAILED'}")
+                i += 2
             elif s == "wait":
                 time.sleep(int(steps[i + 1]) / 1000.0)
                 i += 2
             else:
                 print(f"unknown step '{s}' - stopping")
                 return 2
-            time.sleep(0.15)
+            if s not in ("down", "up"):
+                time.sleep(0.15)
     finally:
+        for name in held:
+            scan, ext = KEYS[name]
+            print(f"let go of {name}: {'ok' if send(key(scan, ext, True)) else 'FAILED'}")
         if previous and previous != hwnd:
             user32.SetForegroundWindow(previous)
             print("foreground handed back")

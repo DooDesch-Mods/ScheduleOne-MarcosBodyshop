@@ -7,6 +7,7 @@ Start the slot with session.ps1 -Full and Debug builds of this mod and Chassis. 
 with the game's sound, plus a contact sheet <name>.png. Exit code 1 when a take failed.
 """
 import argparse
+import importlib.util
 import os
 import re
 import subprocess
@@ -15,12 +16,13 @@ import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 TOOLS = os.path.join(ROOT, "Workspace", "tools")
+S1 = os.path.join(TOOLS, "bridge", "s1.py")
 YARD = (11.7, 1.3, -18.0, 240)
 PAINT = "factory_red"
 
 
 def s1(*args):
-    p = subprocess.run([sys.executable, "-I", os.path.join(TOOLS, "bridge", "s1.py"), "--slot", SLOT, *map(str, args)],
+    p = subprocess.run([sys.executable, "-I", S1, "--slot", SLOT, *map(str, args)],
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
     return p.stdout + p.stderr
 
@@ -30,12 +32,19 @@ def run(cmd):
 
 
 def film(name, seconds, *at):
-    cmd = [sys.executable, os.path.join(TOOLS, "film", "film.py"), "--slot", SLOT, "--out", OUT, "--name", name, "--seconds", str(seconds)]
+    cmd = ["film.py", "--slot", SLOT, "--out", OUT, "--name", name, "--seconds", str(seconds)]
     for second, command in at:
         cmd += ["--at", str(second), command]
-    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    print((p.stdout + p.stderr).strip().splitlines()[-1], flush=True)
-    return p.returncode == 0
+    # In this process, so that beta048/s1beta.py --test can point S1 at the slot it knows.
+    spec = importlib.util.spec_from_file_location("film", os.path.join(TOOLS, "film", "film.py"))
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    tool.S1 = S1
+    was, sys.argv = sys.argv, cmd
+    try:
+        return tool.main() == 0
+    finally:
+        sys.argv = was
 
 
 def hall(car, door=""):
@@ -133,4 +142,5 @@ def main():
     sys.exit(0 if all(done) else 1)
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -171,7 +171,7 @@ namespace MarcosBodyshop.Builtin
             if (Time.time < _nextHop) return;
             var c = Of(id, lv);
             int grounded = 0;
-            for (int i = 0; i < lv.wheels.Count; i++) if (lv.wheels[i] != null && lv.wheels[i].wheelCollider.isGrounded) grounded++;
+            for (int i = 0; i < lv.AllWheels().Count; i++) if (lv.AllWheels()[i] != null && lv.AllWheels()[i].wheelCollider.isGrounded) grounded++;
             if (grounded < 2 || lv.Rb == null) return;
             _nextHop = Time.time + HopPause;
             int from = mask == 0 ? All : mask;
@@ -179,9 +179,9 @@ namespace MarcosBodyshop.Builtin
             // All four together throw the car straight up; fewer lift their end around the wheels that stay down.
             if (from == All) lv.Rb.AddForce(Vector3.up * speed, ForceMode.VelocityChange);
             else
-                for (int i = 0; i < lv.wheels.Count; i++)
+                for (int i = 0; i < lv.AllWheels().Count; i++)
                     if ((c.Corner[i] & from) != 0)
-                        lv.Rb.AddForceAtPosition(lv.transform.up * (lv.Rb.mass * 0.25f * speed * 0.95f), lv.wheels[i].transform.position, ForceMode.Impulse);
+                        lv.Rb.AddForceAtPosition(lv.transform.up * (lv.Rb.mass * 0.25f * speed * 0.95f), lv.AllWheels()[i].transform.position, ForceMode.Impulse);
             Move(id, "h" + from);
         }
 
@@ -214,11 +214,11 @@ namespace MarcosBodyshop.Builtin
         private static Car Of(int id, LandVehicle v)
         {
             if (_cars.TryGetValue(id, out var c) && c.V != null) return c;
-            c = new Car { V = v, Corner = new int[v.wheels.Count], Drop = new float[v.wheels.Count], LastY = v.transform.position.y };
-            for (int i = 0; i < v.wheels.Count; i++)
+            c = new Car { V = v, Corner = new int[v.AllWheels().Count], Drop = new float[v.AllWheels().Count], LastY = v.transform.position.y };
+            for (int i = 0; i < v.AllWheels().Count; i++)
             {
-                if (v.wheels[i] == null) continue;
-                var p = v.transform.InverseTransformPoint(v.wheels[i].transform.position);
+                if (v.AllWheels()[i] == null) continue;
+                var p = v.transform.InverseTransformPoint(v.AllWheels()[i].transform.position);
                 c.Corner[i] = p.z > 0f ? (p.x < 0f ? FL : FR) : (p.x < 0f ? RL : RR);
             }
             _cars[id] = c;
@@ -228,7 +228,7 @@ namespace MarcosBodyshop.Builtin
         private static void Show(int id, string move)
         {
             var v = ShopNet.VehicleById(id);
-            if (v == null || v.wheels == null || move.Length < 2 || !int.TryParse(move.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int mask))
+            if (v == null || v.AllWheels() == null || move.Length < 2 || !int.TryParse(move.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int mask))
             {
                 Core.Log.Warning("[Hydro] move '" + move + "' for net " + id + " cannot be shown.");
                 return;
@@ -240,14 +240,14 @@ namespace MarcosBodyshop.Builtin
             {
                 c.StretchUntil = Time.time + 0.16f;
                 c.Bits = mask;
-                Sfx.Play("pump", at, 0.95f, 1.2f);
+                Cues.Play("hop", at, 1f, Heft(v));
                 louder = true;
                 Core.Log.Msg("[Hydro] net " + id + " hops (" + mask + ").");
             }
             else
             {
-                if ((mask & ~c.Raised) != 0) { Sfx.Play("pump", at, 0.8f, UnityEngine.Random.Range(0.95f, 1.08f)); louder = true; }
-                else if (c.Raised != 0) Sfx.Play("valve", at, 0.5f, UnityEngine.Random.Range(0.95f, 1.1f));
+                if ((mask & ~c.Raised) != 0) { Cues.Play("pump", Side(v, mask & ~c.Raised), 1f, Heft(v)); louder = true; }
+                else if (c.Raised != 0) Cues.Play("valve", Side(v, c.Raised & ~mask), 0.85f, Heft(v));
                 c.Raised = mask;
             }
             c.LastMove = Time.time;
@@ -282,6 +282,24 @@ namespace MarcosBodyshop.Builtin
             foreach (int id in _gone) _cars.Remove(id);
         }
 
+        /// <summary>The heavier the car, the deeper its sounds.</summary>
+        private static float Heft(LandVehicle v)
+        {
+            float mass = v.Rb != null ? v.Rb.mass : 1500f;
+            return Mathf.Clamp(1.12f - (mass - 1000f) * 0.0001f, 0.82f, 1.12f) * (RideHeight.Giant(v) ? 0.86f : 1f);
+        }
+
+        /// <summary>The corners a move works on, so front and rear, left and right come from where they are.</summary>
+        private static Vector3 Side(LandVehicle v, int mask)
+        {
+            Vector3 p = Vector3.zero;
+            if ((mask & FL) != 0) p += new Vector3(-0.8f, 0f, 1.4f);
+            if ((mask & FR) != 0) p += new Vector3(0.8f, 0f, 1.4f);
+            if ((mask & RL) != 0) p += new Vector3(-0.8f, 0f, -1.4f);
+            if ((mask & RR) != 0) p += new Vector3(0.8f, 0f, -1.4f);
+            return v.transform.TransformPoint(p * 0.5f);
+        }
+
         /// <summary>A car that was falling and stops: dust and the thud of the tyres.</summary>
         private static void Landing(Car c, float dt)
         {
@@ -295,7 +313,8 @@ namespace MarcosBodyshop.Builtin
                 c.Falling = false;
                 float hard = Mathf.Clamp01(-c.FallSpeed / 3.5f + 0.35f);
                 foreach (var g in Install.Ground(c.V)) Puffs.Play("LandingDust", g, Vector3.forward, 2.6f, null, 0.6f + 0.4f * hard);
-                Sfx.Play("thud", c.V.transform.position, 0.6f + 0.4f * hard, UnityEngine.Random.Range(0.94f, 1.06f));
+                Cues.Play("land", c.V.transform.position, 0.45f + 0.55f * hard, Heft(c.V));
+                if (hard > 0.6f && RideHeight.Giant(c.V)) Cues.Play("land-heavy", c.V.transform.position, hard);
             }
             c.FallSpeed = speed;
         }
@@ -339,7 +358,7 @@ namespace MarcosBodyshop.Builtin
             if (lv != null && lv.Rb != null)
             {
                 int g = 0;
-                foreach (var w in lv.wheels) if (w != null && w.wheelCollider.isGrounded) g++;
+                foreach (var w in lv.AllWheels()) if (w != null && w.wheelCollider.isGrounded) g++;
                 s += "; y " + lv.transform.position.y.ToString("F3") + ", grounded " + g + ", pitch " + Mathf.DeltaAngle(0f, lv.transform.eulerAngles.x).ToString("F1") + ", roll " + Mathf.DeltaAngle(0f, lv.transform.eulerAngles.z).ToString("F1");
             }
             return s;

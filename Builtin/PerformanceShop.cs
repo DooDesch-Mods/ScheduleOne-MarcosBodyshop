@@ -29,6 +29,13 @@ namespace MarcosBodyshop.Builtin
             ("booster", "Nitro", "nitro", 950, null),
         };
 
+        /// <summary>0 for the stock engine, else the number in the installed stage's id.</summary>
+        internal static int EngineStage(LandVehicle v)
+        {
+            string id = ChassisApi.InstalledPart(v, "engine");
+            return string.IsNullOrEmpty(id) || !char.IsDigit(id[id.Length - 1]) ? 0 : id[id.Length - 1] - '0';
+        }
+
         internal static void Register()
         {
             // Stages Chassis does not bring itself. No model and no fits: they go on every car.
