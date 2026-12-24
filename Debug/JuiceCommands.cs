@@ -191,6 +191,7 @@ namespace MarcosBodyshop.Debug
             if (v == null) { Say("exit: not driving"); yield break; }
             v.ExitVehicle();
             for (float t = 0f; t < 1.5f; t += Time.deltaTime) yield return null;
+            if (v == null) { Say("exit: out, the car is gone"); yield break; }
             var at = Player.Local.transform.position;
             Say("exit: out " + (Player.Local.CurrentVehicle == null) + ", over ground " + (Ground(at, v, out float y) ? F(at.y - y) : "?") + ", from the car " + F(Vector3.Distance(at, v.transform.position)));
         }

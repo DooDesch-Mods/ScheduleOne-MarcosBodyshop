@@ -262,6 +262,8 @@ def save():
     import s1 as bridge
     game = bridge.Game(SLOT)
     slot = game.health().get("saveSlot")
+    if not isinstance(slot, int) or slot < 1:
+        slot = 5  # an older bridge does not know it; test slots load save 5
     check(bool(game.call("save_now", timeout_ms=30000).get("ok")), "the game saves", "slot %s" % slot)
     time.sleep(4)
     game.call("return_to_menu")

@@ -40,13 +40,17 @@ def last_input():
     return i.dwTime
 
 
+class InUse(Exception):
+    pass
+
+
 def press(*steps):
     """Sends the steps once nobody is using the PC. The keys sent here do not count as use."""
     global _mine
-    until = time.time() + 600
+    until = time.time() + 240
     while last_input() != _mine and ctypes.windll.kernel32.GetTickCount() - last_input() < QUIET * 1000:
         if time.time() > until:
-            return j.check(False, "keys sent", "the PC was in use for 10 min")
+            raise InUse()
         time.sleep(1)
     p = subprocess.run([sys.executable, "-I", INPUT, str(PID), *map(str, steps)], capture_output=True, text=True)
     _mine = last_input()
@@ -174,7 +178,10 @@ def main():
     PID = pids[0]
     start = len(j.log())
     for part in a.only.split(","):
-        {"corner": corner, "keys": keys, "skip": skip}[part.strip()]()
+        try:
+            {"corner": corner, "keys": keys, "skip": skip}[part.strip()]()
+        except InUse:
+            print("SKIP the rest of %s: somebody uses the PC" % part, flush=True)
     j.no_errors(start)
     print("%d check(s) failed" % j.fails)
     sys.exit(1 if j.fails else 0)
