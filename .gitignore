@@ -19,3 +19,13 @@ Mods/
 # OS
 Thumbs.db
 .DS_Store
+
+# Bundle project
+unity/Library/
+unity/Logs/
+unity/Temp/
+unity/UserSettings/
+unity/AssetBundlesOut/
+unity/Assets/Generated*
+unity/build.log
+__pycache__/

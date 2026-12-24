@@ -42,6 +42,9 @@ namespace MarcosBodyshop.Net
             return ticket;
         }
 
+        /// <summary>Whether this player waits for the answer to a ticket.</summary>
+        internal static bool Holds(int ticket) => _pending.ContainsKey(ticket);
+
         /// <summary>The host's answer. Ignored unless this player holds the ticket.</summary>
         internal static void Settle(int ticket, bool kept, string garage, int vehicleId, string category, string entry, string reason)
         {

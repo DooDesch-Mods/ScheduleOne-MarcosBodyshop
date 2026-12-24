@@ -23,7 +23,7 @@ namespace MarcosBodyshop.Builtin
     internal static class Nitro
     {
         internal const string PartId = "bodyshop_nitro";
-        private const string Wheelchair = "rollin_wheelchair";
+        internal const string Wheelchair = "rollin_wheelchair";
         /// <summary>How fast the boost comes in and fades, in factor per second.</summary>
         private const float FactorRate = 3f;
         /// <summary>Seconds after the key is let go before the tank starts to refill.</summary>
@@ -71,7 +71,7 @@ namespace MarcosBodyshop.Builtin
         }
 
         /// <summary>The car the local player drives, or null.</summary>
-        private static LandVehicle Driven()
+        internal static LandVehicle Driven()
         {
             var nob = Player.Local != null ? Player.Local.CurrentVehicle : null;
             if (nob == null) return null;

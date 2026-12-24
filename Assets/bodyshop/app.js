@@ -8,15 +8,20 @@
 //
 // The host owns the data: shop.start gives the categories, shop.list a category's entries, shop.pick previews an
 // entry on the vehicle ("cat/" ends the preview), shop.buy asks for a purchase and returns "" or the reason it was not
-// sent. The host answers with 'flash' (the line under the menu) and 'refresh' (the data changed).
+// sent. The host answers with 'flash' (the line under the menu) and 'refresh' (the data changed). 'work' says whether a
+// part is going in right now; the buy keys skip that. 'say' is a line of Marco's, 'ride' clears the screen for the show
+// ride. shop.tick asks for the click of a step.
 
 var inGame = typeof s1 !== 'undefined';
 var mouseLive = false;   // the pointer moved since the last key press
+var working = false;     // a part is going in
 var VISIBLE = 9;
 
 var root = null;          // { garage, vehicle, cash, text: { english: shown }, items: [{ id, label, icon, note | locked }] }
 var stack = [];           // [{ kind: 'root' | 'cat' | 'group', title, rows, pick, top, cat, group }]
 var cash = 0;
+var shownCash = 0;        // what the wallet reads while it counts towards cash
+var drawn = null;         // { lv, top, rows, pick } of the list on screen
 
 // ---- host calls -------------------------------------------------------------------------------------------------
 
@@ -38,7 +43,7 @@ function t(en) {
 
 // The key hints are written in index.html in English; they take the host's words once the root model is in.
 function translateStatic() {
-  [['k-browse', 'Browse'], ['k-buy', 'Buy'], ['k-back', 'Back']].forEach(function (k) {
+  [['k-browse', 'Browse'], ['k-buy', working ? 'Skip' : 'Buy'], ['k-back', 'Back']].forEach(function (k) {
     var e = document.getElementById(k[0]);
     if (e) e.textContent = t(k[1]);
   });
@@ -101,7 +106,8 @@ function money(n) {
   return (n < 0 ? '-$' : '$') + s + out;
 }
 
-function render() {
+// dir slides the list in: 1 from the right (going deeper), -1 from the left (going back), 0 draws it in place.
+function render(dir) {
   var lv = level();
   if (lv.rows.length === 0) lv.pick = 0;
   else lv.pick = Math.max(0, Math.min(lv.pick, lv.rows.length - 1));
@@ -111,19 +117,69 @@ function render() {
 
   document.getElementById('crumb').textContent = lv.title || '';
   document.getElementById('count').textContent = lv.rows.length ? (lv.pick + 1) + ' / ' + lv.rows.length : '';
-  document.getElementById('cash').textContent = money(cash);
+  document.getElementById('cash').textContent = money(shownCash);
   document.getElementById('vehicle').textContent = root ? root.vehicle : '';
+
+  // One step inside the visible part: only the two rows change, so holding a key stays quick.
+  if (!dir && drawn && drawn.lv === lv && drawn.top === lv.top && drawn.cash === cash) {
+    mark(drawn.rows[drawn.pick - lv.top], false);
+    mark(drawn.rows[lv.pick - lv.top], true);
+    drawn.pick = lv.pick;
+    detail(lv.rows[lv.pick], true);
+    return;
+  }
 
   var list = document.getElementById('list');
   list.replaceChildren();
+  drawn = { lv: lv, top: lv.top, pick: lv.pick, cash: cash, rows: [] };
   if (lv.rows.length === 0) list.appendChild(moreRow(t('Nothing here')));
   if (lv.top > 0) list.appendChild(moreRow(t('more above')));
   var end = Math.min(lv.rows.length, lv.top + VISIBLE);
-  for (var i = lv.top; i < end; i++) list.appendChild(rowOf(lv.rows[i], i, i === lv.pick));
+  for (var i = lv.top; i < end; i++) {
+    var row = rowOf(lv.rows[i], i, i === lv.pick);
+    drawn.rows.push(row);
+    list.appendChild(row);
+  }
   if (end < lv.rows.length) list.appendChild(moreRow(t('more below')));
 
-  detail(lv.rows[lv.pick]);
+  detail(lv.rows[lv.pick], !!dir);
+  if (dir) slide(drawn.rows, dir);
 }
+
+function mark(row, on) {
+  if (!row) return;
+  row.classList.toggle('pick', on);
+  if (inGame) return;
+  var ic = row.querySelector('.ico');
+  if (ic) ic.style.filter = on ? 'invert(1)' : '';
+}
+
+// The rows come in one after the other, all of them within a fifth of a second.
+function slide(rows, dir) {
+  rows.forEach(function (r, i) {
+    r.style.transform = 'translateX(' + (dir * 46) + 'px)';
+    r.style.opacity = '0';
+    r.style.transitionDelay = (i * 16) + 'ms';
+  });
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    rows.forEach(function (r) { r.classList.add('move'); r.style.transform = 'translateX(0px)'; r.style.opacity = '1'; });
+  }); });
+}
+
+// The wallet counts to the new balance in about half a second.
+var countTimer = null;
+function countCash() {
+  if (countTimer) clearTimeout(countTimer);
+  countTimer = null;
+  var gap = cash - shownCash, e = document.getElementById('cash');
+  if (Math.abs(gap) < 1) { shownCash = cash; e.textContent = money(cash); e.classList.remove('count'); return; }
+  shownCash += Math.abs(gap) < 8 ? (gap > 0 ? 1 : -1) : Math.round(gap * 0.18);
+  e.textContent = money(shownCash);
+  e.classList.add('count');
+  countTimer = setTimeout(countCash, 24);
+}
+
+function tick(kind) { call('shop.tick', kind); }
 
 // A muted line in the list ("more below"). The text sits in a span so the row stays a box with its own height and
 // background: a div holding only text becomes a bare text leaf in the game.
@@ -177,7 +233,7 @@ function rightSide(d, r) {
   d.appendChild(el('span', 'price' + (e.price > cash ? ' short' : ''), e.price === 0 ? t('Free') : money(e.price)));
 }
 
-function detail(r) {
+function detail(r, grow) {
   var d = document.getElementById('detail');
   d.replaceChildren();
   if (!r || r.kind === 'group' || (r.kind === 'cat' && !r.locked)) { d.style.display = 'none'; return; }
@@ -202,13 +258,22 @@ function detail(r) {
     var now = e.now[i] || 0, then = e.then[i] || 0;
     var s = el('div', 'stat');
     s.appendChild(el('span', 'name', names[i]));
-    var t = el('div', 'track');
-    var f = el('div', 'fill'); f.style.width = pct(Math.min(now, then)); t.appendChild(f);
-    if (then > now + 0.001) { var g = el('div', 'gain'); g.style.width = pct(then - now); t.appendChild(g); }
-    if (now > then + 0.001) { var l = el('div', 'loss'); l.style.width = pct(now - then); t.appendChild(l); }
-    s.appendChild(t);
+    var track = el('div', 'track');
+    var f = el('div', 'fill'); f.style.width = pct(Math.min(now, then)); track.appendChild(f);
+    if (then > now + 0.001) track.appendChild(bar('gain', then - now, grow));
+    if (now > then + 0.001) track.appendChild(bar('loss', now - then, grow));
+    s.appendChild(track);
     d.appendChild(s);
   }
+}
+
+function bar(cls, share, grow) {
+  var b = el('div', cls);
+  b.style.width = pct(share);
+  if (!grow) return b;
+  b.style.transform = 'scaleX(0)';
+  requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('grow'); b.style.transform = 'scaleX(1)'; }); });
+  return b;
 }
 
 function pct(f) { return Math.round(Math.max(0, Math.min(1, f)) * 100) + '%'; }
@@ -216,16 +281,17 @@ function pct(f) { return Math.round(Math.max(0, Math.min(1, f)) * 100) + '%'; }
 // ---- moving and buying ----------------------------------------------------------------------------------------
 
 // The highlighted row changed: preview it on the vehicle (or end the preview), then draw.
-function changed() {
+function changed(dir) {
   var lv = level(), r = picked();
   if (lv.cat) call('shop.pick', lv.cat.id + '/' + (r && r.entry ? r.entry.id : ''));
-  render();
+  render(dir);
 }
 
 function move(step) {
   var lv = level(), n = lv.rows.length;
   if (n === 0) return;
   lv.pick = (lv.pick + step + n) % n;
+  tick('move');
   changed();
 }
 
@@ -237,23 +303,26 @@ function enter() {
     var cat = json('shop.list', r.id);
     if (!cat) { flash(t('Not available.')); return; }
     stack.push(categoryLevel(cat));
-    changed();
+    tick('open');
+    changed(1);
     return;
   }
-  if (r.kind === 'group') { stack.push(groupLevel(lv.cat, r.group)); changed(); return; }
+  if (r.kind === 'group') { stack.push(groupLevel(lv.cat, r.group)); tick('open'); changed(1); return; }
 
   var e = r.entry;
   if (e.installed && !e.toggle) { flash(t('Already installed.')); return; }
   if (e.blocked) { flash(e.blocked); return; }
   if (e.price > cash) { flash(t('Not enough money.')); return; }
   var why = call('shop.buy', lv.cat.id + '/' + e.id);
+  tick('open');
   if (why) flash(why);
 }
 
 function back() {
   var lv = level();
-  if (lv.kind === 'group') { stack.pop(); changed(); return; }
-  if (lv.kind === 'cat') { stack.pop(); call('shop.leave', ''); refreshRoot(); render(); return; }
+  tick('back');
+  if (lv.kind === 'group') { stack.pop(); changed(-1); return; }
+  if (lv.kind === 'cat') { stack.pop(); call('shop.leave', ''); refreshRoot(); render(-1); return; }
   call('shop.close', '');
 }
 
@@ -276,6 +345,7 @@ function refreshRoot() {
   if (!fresh) return;
   root = fresh;
   cash = root.cash;
+  countCash();
   translateStatic();
   var lv = rootLevel();
   if (stack.length) keepPick(stack[0], lv);
@@ -297,8 +367,27 @@ function flash(text) {
   flashTimer = setTimeout(function () { f.classList.remove('on'); }, 2600);
 }
 
+// Marco's comment on the work, for as long as it takes to read.
+var sayTimer = null;
+function say(text) {
+  var s = document.getElementById('say');
+  document.getElementById('line').textContent = text;
+  s.classList.add('on');
+  if (sayTimer) clearTimeout(sayTimer);
+  sayTimer = setTimeout(function () { s.classList.remove('on'); }, 1800 + text.length * 45);
+}
+
+// The show ride: only Marco's words and the way to skip it stay on the screen.
+function ride() {
+  ['menu', 'wallet', 'flash'].forEach(function (c) { document.querySelector('.' + c).style.display = 'none'; });
+  document.getElementById('key-browse').style.display = 'none';
+  document.getElementById('key-back').style.display = 'none';
+  working = true;
+  translateStatic();
+}
+
 function hoverPick(index) {
-  if (level().pick !== index) { level().pick = index; changed(); }
+  if (level().pick !== index) { level().pick = index; tick('move'); changed(); }
 }
 
 function key(k) {
@@ -314,7 +403,9 @@ function start() {
   stack = [];
   refreshRoot();
   if (!stack.length) { flash('The garage did not answer.'); return; }
-  render();
+  shownCash = cash;
+  countCash();
+  render(1);
 }
 
 // ---- wiring -------------------------------------------------------------------------------------------------------
@@ -323,7 +414,10 @@ if (inGame) {
   s1.on('key', key);
   s1.on('refresh', function () { if (stack.length) refresh(); });
   s1.on('flash', flash);
-  s1.on('cash', function (c) { cash = parseInt(c, 10) || 0; document.getElementById('cash').textContent = money(cash); render(); });
+  s1.on('say', say);
+  s1.on('ride', ride);
+  s1.on('cash', function (c) { cash = parseInt(c, 10) || 0; countCash(); if (stack.length) render(); });
+  s1.on('work', function (on) { working = on === '1'; translateStatic(); });
   // An emit right after the mount arrives before this script runs, so the page asks for its start state itself.
   start();
 } else {

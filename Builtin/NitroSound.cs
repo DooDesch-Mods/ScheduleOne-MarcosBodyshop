@@ -52,6 +52,13 @@ namespace MarcosBodyshop.Builtin
             Core.Log.Msg("[NitroSound] sound " + (on ? "on" : "off") + " for net " + vehicle + ".");
         }
 
+        /// <summary>One short burn while the car stands: the burst, then the hiss.</summary>
+        internal static void Once(Vector3 at)
+        {
+            Fx.Sfx.Play("nitro-engage", at, EngageVolume);
+            Fx.Sfx.Play("nitro-release", at, ReleaseVolume * 0.6f, 0.9f);
+        }
+
         internal static void Tick()
         {
             if (_cars.Count == 0) return;

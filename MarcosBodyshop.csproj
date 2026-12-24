@@ -12,6 +12,7 @@
   <ItemGroup>
     <Compile Remove="Workspace/**/*.cs" />
     <Compile Remove="tools/**/*.cs" />
+    <Compile Remove="unity/**/*.cs" />
   </ItemGroup>
 
   <!-- Generates DooDesch.ModVersion.Current from this project's own version property, so MelonInfo carries the
@@ -78,6 +79,7 @@
     <Reference Include="UnityEngine.AudioModule"><HintPath>$(GameManagedPath)/UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManagedPath)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(GameManagedPath)/UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.Il2CppAssetBundleManager"><HintPath>$(MelonLoaderPath)/UnityEngine.Il2CppAssetBundleManager.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UI"><HintPath>$(GameManagedPath)/UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UIModule"><HintPath>$(GameManagedPath)/UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Unity.InputSystem"><HintPath>$(GameManagedPath)/Unity.InputSystem.dll</HintPath><Private>false</Private></Reference>
@@ -116,11 +118,16 @@
     </EmbeddedResource>
   </ItemGroup>
 
-  <!-- The horns and the install sound (CC0, see THIRD-PARTY-NOTICES.md), the plain horns (own, Assets/sounds/horns.py) and the nitro sounds (own, Assets/sounds/nitro.py): 16-bit mono PCM at 22050 Hz. -->
+  <!-- The horns and the install sound (CC0, see THIRD-PARTY-NOTICES.md), the plain horns (own, Assets/sounds/horns.py) , the nitro sounds (own, Assets/sounds/nitro.py) and the workshop effects (own, Assets/sounds/workshop.py): 16-bit mono PCM at 22050 Hz. -->
   <ItemGroup>
     <EmbeddedResource Include="Assets/sounds/*.pcm">
       <LogicalName>MarcosBodyshop.Assets.sounds.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+  </ItemGroup>
+
+  <!-- Shaders, particles and wheels of the effects, built by unity/build.ps1. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/fx/bodyshopfx"><LogicalName>MarcosBodyshop.Assets.fx.bodyshopfx</LogicalName></EmbeddedResource>
   </ItemGroup>
 
   <Target Name="PostBuild" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT'">

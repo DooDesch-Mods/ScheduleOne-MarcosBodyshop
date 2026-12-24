@@ -13,9 +13,11 @@ namespace MarcosBodyshop.Net
     /// buyer paid, the host applies, the buyer hears whether the money is kept).
     ///
     /// Requests: <c>req.open garage player vehicle</c>, <c>req.close garage player</c>,
-    /// <c>req.buy garage vehicle category entry ticket paid player</c>, <c>req.nitro vehicle 1|0</c>.
+    /// <c>req.buy garage vehicle category entry ticket paid player</c>, <c>req.nitro vehicle 1|0</c>,
+    /// <c>req.hydro vehicle move player</c>.
     /// State: <c>open garage player vehicle ok reason</c>, <c>lock garage holder</c>,
-    /// <c>settle ticket kept garage vehicle category entry reason</c>, <c>nitro vehicle 1|0</c>.
+    /// <c>settle ticket kept garage vehicle category entry reason</c>, <c>nitro vehicle 1|0</c>,
+    /// <c>hydro vehicle move player</c>. A move is <c>d</c> and the raised corners, or <c>h</c> and the corners that hop.
     /// </summary>
     internal static class Sync
     {
@@ -31,6 +33,7 @@ namespace MarcosBodyshop.Net
                 case "req.close": HostClose(m.Arg(0), m.Arg(1), "closed the menu"); break;
                 case "req.buy": HostBuy(m.Arg(0), I(m.Arg(1)), m.Arg(2), m.Arg(3), I(m.Arg(4)), I(m.Arg(5)), m.Arg(6)); break;
                 case "req.nitro": Builtin.Nitro.HostNitro(I(m.Arg(0)), m.Arg(1) == "1"); break;
+                case "req.hydro": Builtin.Hydraulics.HostMove(I(m.Arg(0)), m.Arg(1), m.Arg(2)); break;
                 default: Core.Log.Warning("[Net] unknown request " + m + " - ignored."); break;
             }
         }
@@ -40,6 +43,8 @@ namespace MarcosBodyshop.Net
             switch (m.Op)
             {
                 case "open":
+                    // Everyone near the car needs its look from before the first preview.
+                    if (m.Arg(3) == "1") Fx.Paintwork.Note(ShopNet.VehicleById(I(m.Arg(2))));
                     if (m.Arg(1) != ShopNet.MyCode()) return;
                     Session.OnOpenAnswer(m.Arg(0), I(m.Arg(2)), m.Arg(3) == "1", m.Arg(4));
                     break;
@@ -47,9 +52,14 @@ namespace MarcosBodyshop.Net
                     Core.Log.Msg("[Net] garage '" + m.Arg(0) + "' is " + (m.Arg(1).Length == 0 ? "free." : "used by " + ShopNet.NameOf(m.Arg(1)) + "."));
                     break;
                 case "settle":
+                {
+                    bool mine = Payment.Holds(I(m.Arg(0)));
                     Payment.Settle(I(m.Arg(0)), m.Arg(1) == "1", m.Arg(2), I(m.Arg(3)), m.Arg(4), m.Arg(5), m.Arg(6));
+                    if (m.Arg(1) == "1") Fx.Install.Begin(I(m.Arg(3)), m.Arg(4), m.Arg(5), mine);
                     break;
+                }
                 case "nitro": Builtin.Flames.OnNitro(I(m.Arg(0)), m.Arg(1) == "1"); break;
+                case "hydro": Builtin.Hydraulics.OnMove(I(m.Arg(0)), m.Arg(1), m.Arg(2)); break;
                 default: Core.Log.Warning("[Net] unknown state " + m + " - ignored."); break;
             }
         }

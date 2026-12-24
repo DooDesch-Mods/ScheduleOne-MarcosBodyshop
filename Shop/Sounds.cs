@@ -10,9 +10,9 @@ using UnityEngine;
 namespace MarcosBodyshop.Shop
 {
     /// <summary>
-    /// The workshop's sounds: an air wrench when a part goes in (CC0, embedded as <c>fit.pcm</c>), the game's own
-    /// respray sound for paint and tint, and the game's UK drill track from a radio in Marco's hall while the menu is
-    /// open. The game's clips and the radio's model are looked up in what the scene has loaded; nothing of the game
+    /// The workshop's sounds: an air wrench when a part goes in (CC0, embedded as <c>fit.pcm</c>), the horn previews,
+    /// and the game's UK drill track from a radio in Marco's hall while the menu is open. The effects' own sounds are in
+    /// <see cref="Fx.Sfx"/>. The game's clips and the radio's model are looked up in what the scene has loaded; nothing of the game
     /// ships with the mod.
     ///
     /// The game scales every source by the player's volume settings itself (<c>AudioSourceController</c>), not in the
@@ -20,10 +20,9 @@ namespace MarcosBodyshop.Shop
     /// </summary>
     internal static class Sounds
     {
-        private const string SprayClip = "spray three times";
         private const string MusicClip = "goat-uk-drill-music-20930";
         private const string RadioModel = "SM_Item_Radio_01";
-        private const float MusicVolume = 0.35f, FadeSeconds = 0.8f, FitVolume = 0.9f, HornVolume = 0.8f;
+        private const float MusicVolume = 0.35f, SwellVolume = 0.8f, FadeSeconds = 0.8f, FitVolume = 0.9f, HornVolume = 0.8f;
         private const float RadioNear = 3f, RadioFar = 28f;
 
         /// <summary>Where the radio stands: on Marco's desk, left of the keyboard, its front towards the hall.</summary>
@@ -59,21 +58,12 @@ namespace MarcosBodyshop.Shop
             return 1f;
         }
 
-        /// <summary>The sound of one finished purchase: spray for paint and tint, the air wrench for everything else.</summary>
-        internal static void Fitted(string category, string entry, Vector3 at)
+        /// <summary>The air wrench, where a part goes in.</summary>
+        internal static void Wrench(Vector3 at)
         {
-            bool spray = (category ?? "").IndexOf("paint", StringComparison.OrdinalIgnoreCase) >= 0
-                         || (entry ?? "").StartsWith("tint", StringComparison.OrdinalIgnoreCase);
-            var clip = spray ? Game(SprayClip) : Fit();
-            if (clip == null && spray) clip = Fit();
-            if (clip == null) { Core.Log.Warning("[Sound] no install sound for " + category + "/" + entry + " - the purchase stays silent."); return; }
-            try
-            {
-                var cam = Camera.main;
-                AudioSource.PlayClipAtPoint(clip, cam != null ? cam.transform.position : at, FitVolume * Setting(EAudioType.FX));
-                Core.Log.Msg("[Sound] " + category + "/" + entry + ": played '" + clip.name + "'.");
-            }
-            catch (Exception e) { Core.Log.Warning("[Sound] the install sound '" + clip.name + "' failed: " + e.Message); }
+            var clip = Fit();
+            if (clip == null) { Core.Log.Warning("[Sound] no wrench sound - the part goes in without it."); return; }
+            Fx.Sfx.Play(clip, at, FitVolume);
         }
 
         /// <summary>
@@ -144,6 +134,13 @@ namespace MarcosBodyshop.Shop
             if (_music == null || !_music.isPlaying) return;
             _target = 0f;
             Core.Log.Msg("[Sound] workshop radio off.");
+        }
+
+        /// <summary>The show ride turns the radio up, and back down after it.</summary>
+        internal static void Swell(bool up)
+        {
+            if (_music == null || !_music.isPlaying || _target <= 0f) return;
+            _target = up ? SwellVolume : MusicVolume;
         }
 
         /// <summary>

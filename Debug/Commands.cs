@@ -36,6 +36,7 @@ namespace MarcosBodyshop.Debug
         {
             string sub = p.Length > 1 ? p[1].ToLowerInvariant() : "";
             string a = p.Length > 2 ? p[2] : "";
+            if (JuiceCommands.Run(sub, p)) return;
             switch (sub)
             {
                 case "open":
@@ -95,7 +96,7 @@ namespace MarcosBodyshop.Debug
                     Say("trunk props: " + Builtin.RoofLoad.Report());
                     break;
                 default:
-                    Say("bodyshop trunk [put N|take N|foreign N] | nitro [seconds] | open [garage] | close | bays [show|hide] | key up|down|enter|back | list cat | pick cat/entry | buy cat/entry | cam ex ey ez tx ty tz | radio x y z yaw | park x z yaw | cash N");
+                    Say("bodyshop stand | exit | hydro [front|rear|left|right|hop|watch] [seconds] | fx [category entry] | skip | trunk [put N|take N|foreign N] | nitro [seconds] | open [garage] | close | bays [show|hide] | key up|down|enter|back | list cat | pick cat/entry | buy cat/entry | cam ex ey ez tx ty tz | radio x y z yaw | park x z yaw | cash N");
                     break;
             }
         }
