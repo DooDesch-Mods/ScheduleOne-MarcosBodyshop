@@ -4,6 +4,11 @@ All notable changes to Marco's Bodyshop are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.5.1] - 2026-12-29
+
+### Fixed
+- Marco's menu now opens even when the game gives your player no id.
+
 ## [1.5.0] - 2026-12-24
 
 ### Added
