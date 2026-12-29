@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using DooDesch.Localization;
@@ -134,20 +136,32 @@ namespace MarcosBodyshop.Net
             return null;
         }
 
-        internal static string MyCode()
-        {
-            var local = Player.Local;
-            return local != null ? local.PlayerCode ?? string.Empty : string.Empty;
-        }
+        internal static string MyCode() => CodeOf(Player.Local);
 
         internal static Player PlayerByCode(string code)
         {
             if (string.IsNullOrEmpty(code)) return null;
             var list = Player.PlayerList;
             if (list == null) return null;
-            foreach (var p in list) if (p != null && p.PlayerCode == code) return p;
+            foreach (var p in list) if (p != null && CodeOf(p) == code) return p;
             return null;
         }
+
+        // The game can leave PlayerCode empty, and the garage lock and purchases are booked by player. The host's
+        // own player is "local"; any other player is named by its connection, which host and client agree on.
+        private static string CodeOf(Player p)
+        {
+            if (p == null) return string.Empty;
+            string code = p.PlayerCode;
+            if (!string.IsNullOrWhiteSpace(code)) return code;
+            string id = IsHost && p.IsLocalPlayer ? "local"
+                      : p.Connection != null ? "peer-" + p.Connection.ClientId.ToString(CultureInfo.InvariantCulture)
+                      : string.Empty;
+            if (id.Length > 0 && _fallbackIds.Add(id)) Core.Log.Warning("[Net] the game gave a player no PlayerCode; the bodyshop uses '" + id + "'.");
+            return id;
+        }
+
+        private static readonly HashSet<string> _fallbackIds = new HashSet<string>();
 
         internal static string NameOf(string code)
         {
