@@ -2,6 +2,8 @@
 
 > 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/marcosbodyshop](https://support.doodesch.de/marcosbodyshop).
 
+📖 **Documentation:** [docs.doodesch.de/mods/marcosbodyshop/](https://docs.doodesch.de/mods/marcosbodyshop/)
+
 **Download:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/2987) · [Thunderstore](https://thunderstore.io/c/schedule-i/p/DooDesch/MarcosBodyshop/) · [GitHub Releases](https://github.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/releases)
 
 > 🕕 **Updates on Thunderstore:** To avoid flooding Thunderstore with small releases, I upload there at most once a day, so it can be a bit behind. If you want the newest version right away, get it from [Nexus Mods](https://www.nexusmods.com/schedule1/mods/2987) or [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-MarcosBodyshop/releases/latest).
